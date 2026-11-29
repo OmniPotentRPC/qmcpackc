@@ -13,3 +13,51 @@ foreach name, args : {'estimator': [fixture], 'deck': []}
   )
   test(name, exe, args: args, suite: ['unit'], timeout: 120)
 endforeach
+
+# ABI tests link the shared library and build messages with the generated
+# schema code.
+test_deps = [schema_capnp_dep, math_dep]
+
+capabilities = executable(
+  'test_capabilities',
+  'test_capabilities.c',
+  include_directories: inc,
+  dependencies: test_deps,
+  c_args: common_args,
+  link_with: libqmcpackc,
+)
+test('capabilities', capabilities, suite: ['abi'], timeout: 60)
+
+session = executable(
+  'test_session',
+  'test_session.c',
+  include_directories: inc,
+  dependencies: test_deps,
+  c_args: common_args,
+  link_with: libqmcpackc,
+)
+test(
+  'session_process',
+  session,
+  args: ['process', python.full_path(), qmcpack_stub, fixture, test_scratch / 'scratch-process'],
+  suite: ['abi'],
+  timeout: 300,
+)
+if embed_fake
+  test(
+    'session_embedded',
+    session,
+    args: ['embedded', python.full_path(), qmcpack_stub, fixture, test_scratch / 'scratch-embedded'],
+    env: {'QMCPACKC_FAKE_FIXTURE': fixture},
+    suite: ['abi'],
+    timeout: 300,
+  )
+endif
+
+dl_dep = cc.find_library('dl', required: false)
+profile_dlopen = executable(
+  'test_profile_dlopen',
+  'test_profile_dlopen.c',
+  dependencies: [dl_dep],
+)
+test('profile_dlopen', profile_dlopen, args: [libqmcpackc], suite: ['abi'], timeout: 60)
