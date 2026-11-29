@@ -183,6 +183,20 @@ QMCPACK build tree; [embed/README.md](embed/README.md) has the steps.
 meson setup build -Dwith_qmcpack=true -Dqmcpack_embed_dir=/path/to/embed/dir
 ```
 
+`examples/session_energy.c` is a C host for one helium atom: two calls on
+the same geometry, then one with a target uncertainty, printing `energy`,
+`energyUncertainty`, `energySamples` and `forcesValid` each time. It is
+built unless `-Dwith_examples=false` is set and runs on either arm:
+
+```
+./build/session_energy examples/he/he_system.xml \
+  examples/he/he_vmc_section.xml qmcpack @RGPOT_INPUT@
+```
+
+Without the command after the two templates it uses the embedded arm.
+`ci/cluster/embedded_session_zen4.sbatch` builds the embedded library and
+runs the example in one Slurm job.
+
 Install header, library and `qmcpackc.pc` (`soversion` 1):
 
 ```

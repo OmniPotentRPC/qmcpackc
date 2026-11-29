@@ -33,6 +33,7 @@ not.
 |-------------+------|
 | See an energy with an error bar come out of the C API | [[file:tutorials/first-energy.org][First energy]] |
 | Build and install the library | [[file:howto/install.org][Install]] |
+| Run a C host on either arm | [[file:howto/session-example.org][Run the helium session example]] |
 | Write the two deck templates | [[file:howto/write-templates.org][Write the templates]] |
 | Link QMCPACK into the process | [[file:howto/embedded-arm.org][Build the embedded arm]] |
 | Read a failure | [[file:howto/troubleshooting.org][Troubleshooting]] |

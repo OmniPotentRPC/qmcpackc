@@ -1,0 +1,82 @@
+#+TITLE: Run the helium session example
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:t
+
+~examples/session_energy.c~ is a C host of about two hundred lines.
+It builds a ~PotentialConfig~ and a ~ForceInput~ for one helium atom, creates
+a session and calls it three times, printing ~energy~, ~energyUncertainty~,
+~energySamples~ and ~forcesValid~ after each call.
+The same program runs on both arms.
+
+* Build it
+
+The example is built with the library unless ~-Dwith_examples=false~ is set.
+
+#+begin_src sh
+meson setup build
+meson compile -C build
+#+end_src
+
+* Run it on the process arm
+
+Give the two templates, then the argument vector that starts QMCPACK, with
+~@RGPOT_INPUT@~ where the input file name goes.
+
+#+begin_src sh
+./build/session_energy examples/he/he_system.xml \
+  examples/he/he_vmc_section.xml qmcpack @RGPOT_INPUT@
+#+end_src
+
+An MPI launch is the same line with the launcher in front:
+~mpirun -n 4 qmcpack @RGPOT_INPUT@~.
+
+* Run it on the embedded arm
+
+In a build with ~-Dwith_qmcpack=true~ (see [[file:embedded-arm.org][Build the embedded arm]]), give
+the two templates and no command.
+
+#+begin_src sh
+./build/session_energy examples/he/he_system.xml \
+  examples/he/he_vmc_section.xml
+#+end_src
+
+~ci/cluster/embedded_session_zen4.sbatch~ is a Slurm script that does the
+whole route in one job: it builds the embedded library inside a QMCPACK
+build, builds this repository against it and runs the example.
+Submit it from a checkout; it keeps every build tree under ~$TMPDIR~ and
+ends with the line ~EMBEDDED_SESSION_DONE~.
+The module line and the partition in it belong to one site and are the
+part to change elsewhere.
+
+* Read the output
+
+#+begin_example
+call 1: one section
+  energy            = ... hartree
+  energyUncertainty = ... hartree
+  energySamples     = ...
+  forcesValid       = false
+  pooled: 1 sections, ... blocks, ... discarded, plateau yes
+call 2: same geometry, pooled with call 1
+  ...
+  pooled: 2 sections, ...
+call 3: sections until 1e-3 hartree or 640 blocks
+  ...
+SESSION_ENERGY_OK
+#+end_example
+
+| Call | What the session does |
+|------+-----------------------|
+| 1 | renders the system input, runs one VMC section of 64 blocks, discards the equilibration blocks the series asks for |
+| 2 | sees the same geometry, runs one more section and pools its blocks with the first: the samples grow and the error bar shrinks |
+| 3 | follows ~qmcpackc_session_configure~ with ~targetEnergyUncertainty = 1e-3~ and ~maxBlocks = 640~, which drops the pool; the one call then loops sections until the pooled error has a plateau at or below the target or 640 blocks are pooled |
+
+~forcesValid~ is false in every reply and ~forces~ is empty.
+On the embedded arm the sections of one geometry continue the same walkers
+in memory; on the process arm each section is one run of the executable.
+
+* Change the sampling
+
+The amount of sampling is set in ~encode_config~ of the example:
+~walkers~, ~blocksPerSection~, ~stepsPerBlock~ and ~timeStep~ fill the
+tokens of ~examples/he/he_vmc_section.xml~.
+[[file:write-templates.org][Write the templates]] lists every token.

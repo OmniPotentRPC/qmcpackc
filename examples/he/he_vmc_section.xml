@@ -1,0 +1,9 @@
+<!-- One VMC section for the helium system; qmcpackc fills the tokens from
+     QmcpackParams. rgpot-section @RGPOT_SECTION@ -->
+<qmc method="@RGPOT_METHOD@" target="e">
+  <parameter name="total_walkers">@RGPOT_WALKERS@</parameter>
+  <parameter name="blocks">@RGPOT_BLOCKS@</parameter>
+  <parameter name="steps">@RGPOT_STEPS@</parameter>
+  <parameter name="warmupsteps">100</parameter>
+  <parameter name="timestep">@RGPOT_TIMESTEP@</parameter>
+</qmc>

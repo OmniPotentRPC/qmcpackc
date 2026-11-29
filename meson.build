@@ -165,6 +165,17 @@ pkgconfig.generate(
   description: 'Stable C ABI for running QMCPACK as an rgpot energy engine',
 )
 
+if get_option('with_examples')
+  session_energy = executable(
+    'session_energy',
+    'examples/session_energy.c',
+    include_directories: inc,
+    dependencies: [schema_capnp_dep],
+    c_args: common_args,
+    link_with: libqmcpackc,
+  )
+endif
+
 if get_option('with_tests')
   subdir('tests')
 endif

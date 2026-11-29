@@ -1,0 +1,1 @@
+`examples/session_energy.c` runs a helium atom through one session on either arm and prints the energy, its standard error, the sample count and `forcesValid` after each of three calls; `-Dwith_examples` builds it, and `ci/cluster/embedded_session_zen4.sbatch` builds the embedded library and runs it in one Slurm job.

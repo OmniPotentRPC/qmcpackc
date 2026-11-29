@@ -54,6 +54,31 @@ if embed_fake
   )
 endif
 
+# The helium example on both arms: the stand-in executable for the process
+# arm, the test double for the embedded one.
+if get_option('with_examples')
+  he_dir = meson.project_source_root() / 'examples' / 'he'
+  he_templates = [he_dir / 'he_system.xml', he_dir / 'he_vmc_section.xml']
+  test(
+    'example_session_process',
+    session_energy,
+    args: he_templates + [python.full_path(), qmcpack_stub, fixture, 'ok', '@RGPOT_INPUT@'],
+    env: {'TMPDIR': test_scratch},
+    suite: ['examples'],
+    timeout: 300,
+  )
+  if embed_fake
+    test(
+      'example_session_embedded',
+      session_energy,
+      args: he_templates,
+      env: {'QMCPACKC_FAKE_FIXTURE': fixture, 'TMPDIR': test_scratch},
+      suite: ['examples'],
+      timeout: 300,
+    )
+  endif
+endif
+
 dl_dep = cc.find_library('dl', required: false)
 # A C program that loads the library, as a C host does. Under clang with the
 # undefined-behaviour sanitizer the library refers to the C++ part of the

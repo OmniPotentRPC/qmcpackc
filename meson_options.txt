@@ -1,4 +1,6 @@
 option('with_tests', type: 'boolean', value: true, description: 'Build tests')
+option('with_examples', type: 'boolean', value: true,
+       description: 'Build examples/session_energy, the helium session example')
 option('schema_sync', type: 'feature', value: 'auto',
        description: 'Fetch the pinned rgconf commit and check the vendored schema against it')
 option('with_qmcpack', type: 'boolean', value: false,
