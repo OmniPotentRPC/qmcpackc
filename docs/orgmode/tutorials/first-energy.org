@@ -1,0 +1,106 @@
+#+TITLE: First energy
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:t
+
+This tutorial builds the library, runs its test suite, and reads one energy
+with an error bar through the C ABI.
+It uses the stand-in executable of the test suite, so no QMCPACK is needed.
+
+* Build and test
+
+#+begin_src sh
+meson setup build
+meson compile -C build
+meson test -C build --print-errorlogs
+#+end_src
+
+The last line of the test run reports no failures.
+~session_process~ is the test this tutorial follows: it runs the calls below
+through ~libqmcpackc.so~ with ~tests/data/qmcpack_stub.py~ in place of
+~qmcpack~.
+
+* The two templates
+
+A system template holds everything of a QMCPACK input except the sampling
+sections.
+The geometry enters through tokens:
+
+#+begin_src xml
+<?xml version="1.0"?>
+<simulation>
+  <project id="h2" series="0"/>
+  <qmcsystem>
+    <simulationcell>
+      <parameter name="lattice" units="bohr">
+@RGPOT_LATTICE@
+      </parameter>
+    </simulationcell>
+    <particleset name="ion0" size="@RGPOT_NATOMS@">
+      <attrib name="position" datatype="posArray">
+@RGPOT_POSITIONS@
+      </attrib>
+    </particleset>
+  </qmcsystem>
+</simulation>
+#+end_src
+
+A section template holds one ~<qmc>~ element:
+
+#+begin_src xml
+<qmc method="@RGPOT_METHOD@" move="pbyp">
+  <!-- rgpot-section @RGPOT_SECTION@ -->
+  <parameter name="blocks">@RGPOT_BLOCKS@</parameter>
+</qmc>
+#+end_src
+
+These two are the templates of the test, cut down; a real input also has
+particle sets for the electrons, a wavefunction and a Hamiltonian.
+
+* One call
+
+The host fills a ~QmcpackParams~ message with the two paths,
+~blocksPerSection = 32~, ~equilibrationBlocks = 2~ and the command
+
+#+begin_example
+python3 tests/data/qmcpack_stub.py tests/data/heg_SJ_dmc.s001.scalar.dat ok @RGPOT_INPUT@
+#+end_example
+
+and creates a session with ~qmcpackc_session_create()~.
+It then sends a ~ForceInput~ for two hydrogen atoms 1.4 bohr apart to
+~qmcpackc_session_calculate_result()~.
+The reply is a ~PotentialResult~ with
+
+| Field | Value |
+|-------+-------|
+| ~energy~ | -1.1103536350369216 |
+| ~energyUncertainty~ | 2.350742040928e-4 |
+| ~energySamples~ | 30 |
+| ~forcesValid~ | false |
+
+The stand-in wrote a 32 block series, the first two blocks were discarded,
+and the blocking estimate of the other 30 found them uncorrelated.
+
+* A second call
+
+Sending the same ~ForceInput~ again does not start over.
+The session runs one more section and pools its blocks with the first 30:
+
+| Field | Value |
+|-------+-------|
+| ~energy~ | -1.1103486350369216 |
+| ~energyUncertainty~ | 1.911141651576e-4 |
+| ~energySamples~ | 45 |
+
+The energy moved because the stand-in raises the energies of section ~k~ by
+~k~ times 1e-5 hartree, which is how the test tells the sections apart.
+A real QMCPACK run samples the same distribution in every section.
+
+* A changed geometry
+
+A ~ForceInput~ with another bond length closes the system and opens a new
+one.
+The reply has 30 samples again: nothing of the first geometry is carried
+over.
+
+* Where to go next
+[[file:../howto/write-templates.org][Write the templates]] for a real system, then [[file:../howto/embedded-arm.org][build the embedded arm]] when
+the cost of rebuilding the wavefunction in every section matters.

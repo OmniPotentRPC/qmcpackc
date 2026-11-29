@@ -1,0 +1,75 @@
+#+TITLE: QmcpackParams and tokens
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:t
+
+~QmcpackParams~ is the ~qmcpack~ arm (~@32~) of ~PotentialConfig~ in
+~schema/potential.capnp~, vendored from rgconf commit
+~5c8618d8597a52028ca74ca3610b772455284111~.
+
+* Fields
+
+| Field | Ordinal | Type | Default | Meaning |
+|-------+---------+------+---------+---------|
+| ~command~ | 0 | ~List(Text)~ | empty | argument vector of the process arm; empty selects the embedded arm |
+| ~systemTemplatePath~ | 1 | ~Text~ | required | file with the system part of an input |
+| ~method~ | 2 | ~Text~ | ~dmc~ | ~vmc~ or ~dmc~ |
+| ~walkers~ | 3 | ~UInt32~ | 0 | walker count for the section template |
+| ~timeStep~ | 4 | ~Float64~ | 0 | time step in 1/hartree |
+| ~targetEnergyUncertainty~ | 5 | ~Float64~ | 0 | pooled standard error to reach, in ~energyUnit~; 0 sets none |
+| ~maxBlocks~ | 6 | ~UInt32~ | 0 | most pooled blocks per geometry; required with a target; at least 16 when set |
+| ~equilibrationBlocks~ | 7 | ~UInt32~ | 0 | blocks discarded from a section that starts new walkers; 0 lets the rule choose |
+| ~energyUnit~ | 8 | ~Text~ | ~hartree~ | unit of ~LocalEnergy~ in the ~scalar.dat~ |
+| ~workDir~ | 9 | ~Text~ | empty | parent of the run directory, read when the session is created |
+| ~orbitalFileTemplate~ | 10 | ~Text~ | empty | path with ~@RGPOT_ORBITAL_KEY@~ |
+| ~sectionTemplatePath~ | 11 | ~Text~ | required | file with one ~<qmc>~ element |
+| ~blocksPerSection~ | 12 | ~UInt32~ | 0 | blocks of one section |
+| ~stepsPerBlock~ | 13 | ~UInt32~ | 0 | steps of one block |
+
+* Tokens of the system template
+
+| Token | Replaced by | Refused when |
+|-------+-------------+--------------|
+| ~@RGPOT_POSITIONS@~ | one row of three coordinates per atom, bohr, in the order of ~ForceInput.pos~ | the template lacks it |
+| ~@RGPOT_IONIDS@~ | element symbols in that order, separated by spaces | an atomic number is outside 1 to 118 |
+| ~@RGPOT_NATOMS@~ | the atom count | |
+| ~@RGPOT_LATTICE@~ | three rows of the cell, bohr | ~ForceInput.box~ is absent or all zero |
+| ~@RGPOT_ORBITAL_KEY@~ | ~ForceInput.orbitalKey~ | ~hasOrbitalKey~ is false |
+| ~@RGPOT_ORBITAL_FILE@~ | ~orbitalFileTemplate~ with the key filled in | the template or the key is not set |
+
+The system template must end with ~</simulation>~ and must hold no ~<qmc>~
+element.
+
+* Tokens of the section template
+
+| Token | Replaced by | Refused when |
+|-------+-------------+--------------|
+| ~@RGPOT_METHOD@~ | ~method~ | |
+| ~@RGPOT_WALKERS@~ | ~walkers~ | 0 |
+| ~@RGPOT_TIMESTEP@~ | ~timeStep~ | 0 |
+| ~@RGPOT_BLOCKS@~ | ~blocksPerSection~ | 0 |
+| ~@RGPOT_STEPS@~ | ~stepsPerBlock~ | 0 |
+| ~@RGPOT_TARGET_UNCERTAINTY@~ | ~targetEnergyUncertainty~ | 0 |
+| ~@RGPOT_SECTION@~ | index of the section for the geometry, from 0 | |
+
+Any other ~@RGPOT_...@~ token is refused in either template.
+
+* Tokens of the command
+
+| Token | Replaced by |
+|-------+-------------|
+| ~@RGPOT_INPUT@~ | ~qmc.in.xml~, the input of the run |
+| ~@RGPOT_WORKDIR@~ | the directory of the run |
+
+* Numbers
+Coordinates and other reals are written in the C locale as the shortest of
+15 and 17 significant digits that reads back as the same double.
+
+* Units
+
+| Kind | Names (case does not matter) |
+|------+------------------------------|
+| energy | ~hartree~, ~Ha~, ~Eh~, ~eV~, ~Ry~, ~rydberg~, ~kJ/mol~, ~kcal/mol~ |
+| length | ~bohr~, ~a0~, ~au~, ~angstrom~, ~A~, ~Ang~, ~nm~ |
+
+The conversions use 1 bohr = 0.529177210903 Angstrom and
+1 hartree = 27.211386245988 eV = 2625.4996394799 kJ/mol =
+627.5094740631 kcal/mol.

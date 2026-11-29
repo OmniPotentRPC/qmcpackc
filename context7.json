@@ -1,0 +1,16 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "qmcpackc",
+  "description": "QMCPACK C ABI split engine for rgpot: energy with an error bar, no forces.",
+  "excludeFolders": [
+    "docs/newsfragments",
+    "subprojects",
+    "tests"
+  ],
+  "excludeFiles": [
+    "CHANGELOG.md",
+    "LICENSE",
+    "meson_options.txt"
+  ],
+  "rules": []
+}

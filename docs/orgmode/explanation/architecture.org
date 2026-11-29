@@ -1,0 +1,84 @@
+#+TITLE: Architecture
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:t
+
+* Why an energy-only engine
+A QMC energy is a sample mean.
+It comes with a statistical error that the host can buy down with more
+sampling, and QMCPACK's forces are a separate, costlier estimator this
+engine does not ask for.
+The clients are methods built for that situation: a Gaussian-process
+surrogate that takes a noise level per observation, or a saddle search that
+decides when an energy difference is resolved.
+They need three numbers per geometry (the energy, its standard error, the
+number of independent samples) and a way to ask for more.
+
+That shapes the contract.
+The reply has ~forcesValid = false~, the ~Capabilities~ message lists the
+energy operation alone and sets ~energyStochastic~, and a repeated request
+for one geometry refines the answer instead of repeating the work.
+
+* Layers
+
+| Layer | Files | Owns |
+|-------+-------+------|
+| Public C ABI | ~include/qmcpackc.h~, ~src/qmcpackc.cpp~ | the functions, argument checks, turning exceptions into error results |
+| Messages | ~schema/potential.capnp~, ~src/qmcpackc_params.c~, ~src/qmcpackc_capabilities.c~ | decoding ~QmcpackParams~, ~PotentialConfig~, ~ForceInput~; encoding ~PotentialResult~ and ~Capabilities~ |
+| Session | ~src/session.hpp~, ~src/session.cpp~ | the geometry held, the pool of blocks, the loop to a target |
+| Decks | ~src/deck.hpp~, ~src/deck.cpp~ | rendering the system input and a section, units, the command line |
+| Estimator | ~src/estimator.hpp~, ~src/estimator.cpp~ | parsing ~scalar.dat~, equilibration, blocking, pooling |
+| Seam | ~src/runner.hpp~ | open a system, run a section, close |
+| Process arm | ~src/runner_process.cpp~ | one run of the executable per section |
+| Embedded arm | ~src/runner_embedded.cpp~, ~embed/~ | calls into a linked QMCPACK |
+| Stub | ~src/runner_embedded_stub.cpp~ | the embedded arm of a build without QMCPACK: an error |
+
+The generated schema code is C and only the two C files include it.
+Everything else is C++17 behind the C header.
+
+* One seam, two arms
+The session talks to QMCPACK through three calls.
+
+| Call | Process arm | Embedded arm |
+|------+-------------+--------------|
+| ~open(system_deck_path, work_dir)~ | reads the system input and remembers the directory | QMCPACK parses the input and builds particle sets, wavefunction and Hamiltonian |
+| ~run_section(qmc_section_xml)~ | writes a complete input (system part, then the section), runs the command in a directory of its own, finds the ~scalar.dat~ | QMCPACK runs the section on the objects it holds and names the ~scalar.dat~ |
+| ~close()~ | forgets the system | destroys the objects |
+
+The estimator and the session do not know which arm ran.
+They get the path of a ~scalar.dat~ and one more fact: whether the walkers
+of the section came from the section before it.
+
+* What each arm keeps between calls
+The embedded arm keeps the wavefunction and the walkers in memory.
+Building a wavefunction (reading orbitals, building splines) is paid once
+per geometry, and the second section of a geometry starts from the
+equilibrated walkers of the first.
+
+The process arm keeps nothing in memory.
+Every section is a new process that parses the input and builds the
+wavefunction again.
+Walkers survive only on disk: when a section leaves a ~config.h5~ (QMCPACK
+writes one at the end of a section unless ~checkpoint~ is negative), the
+next section of the geometry reads it through
+~<mcwalkerset fileroot="rgpot-walkers" version="0 6" collected="yes"/>~,
+placed before the ~<qmc>~ element as QMCPACK's manual shows.
+The engine links the files into the directory of the new run under that
+name.
+Without checkpoint files the next section starts new walkers and pays for
+equilibration again.
+
+* Why the embedded library is a separate build
+QMCPACK is a CMake project that installs an executable and no library.
+Its internal targets carry the compile flags, the MPI and the GPU choices of
+one build.
+The embedded library is therefore compiled inside that build, and the
+engine sees only a C header and a shared object.
+[[file:../howto/embedded-arm.org][Build the embedded arm]] has the steps.
+
+* Threads and processes
+A session is not thread-safe.
+Sessions of the process arm are independent and may run in parallel
+threads.
+The embedded arm holds one open system per process, and every call into
+QMCPACK runs under one mutex with the working directory switched to the
+directory of the geometry, because QMCPACK writes its files to the current
+directory.

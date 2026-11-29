@@ -1,0 +1,92 @@
+#+TITLE: C ABI reference
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:t
+
+The public C ABI of ~libqmcpackc~ is declared in ~include/qmcpackc.h~,
+installed as ~include/qmcpackc/qmcpackc.h~.
+Every function has C linkage, and the header compiles as C and as C++.
+
+* Conventions
+
+| Item | Convention |
+|------+------------|
+| Parameter buffers | unpacked flat Cap'n Proto messages from ~schema/potential.capnp~ |
+| ~QmcpackCResult.energy_h~ | Hartree |
+| ~PotentialResult.energy~, ~energyUncertainty~ | ~ForceInput.energyUnit~ |
+| ~QmcpackCEstimate~ values | ~QmcpackParams.energyUnit~, the unit of the ~scalar.dat~ |
+| ~int~ calls | 0 on success, -1 on failure |
+| ~QmcpackCResult~ calls | ~ok~ is 1 on success with an empty ~message~, 0 on failure with the reason |
+| Ownership | the caller owns every buffer it passes; the library copies what it keeps |
+| Threads | a session is not thread-safe; ~qmcpackc_last_error()~ is per thread |
+
+* The minimum potential ABI profile
+These 13 symbols are what rgpot's ~ProfileLoader~ resolves for the prefix
+~qmcpackc~.
+
+| Function | Contract |
+|----------+----------|
+| ~qmcpackc_abi_version~ | returns ~QMCPACKC_ABI_VERSION~, 1, the soversion |
+| ~qmcpackc_version~ | ~"qmcpackc/<semver>"~ |
+| ~qmcpackc_available~ | 1 when the embedded arm is built in, or ~RGPOT_QMCPACK~ names an executable, or ~qmcpack~ is on ~PATH~ |
+| ~qmcpackc_last_error~ | reason of the last failed call on this thread; empty after a success |
+| ~qmcpackc_finalize~ | stops the embedded QMCPACK runtime; a no-op otherwise |
+| ~qmcpackc_configure~ | checks a ~PotentialConfig~ (~qmcpack~ arm) and reads both templates; holds no state |
+| ~qmcpackc_session_create_from_config~ | a session from a ~PotentialConfig~; NULL on failure |
+| ~qmcpackc_session_configure~ | replaces the configuration; drops the geometry and its pool; -1 changes nothing |
+| ~qmcpackc_session_destroy~ | releases the session and removes its run directory |
+| ~qmcpackc_potential_result_size_for_force_input~ | bytes a result needs; the same for every valid ~ForceInput~; 0 for an invalid one |
+| ~qmcpackc_session_calculate_result~ | one call: sections as the configuration asks, then a ~PotentialResult~ |
+| ~qmcpackc_calculate_result_from_config~ | create, one call, destroy |
+| ~qmcpackc_capabilities_result~ | the ~Capabilities~ message; ~-1~ with the required size for a short buffer |
+
+A set ~PotentialConfig.common~ is refused: no ~CommonMethodSpec~ field
+lowers faithfully into a QMCPACK deck, and ~loweredCommonFields~ is empty.
+
+* Beyond the profile
+
+| Function | Contract |
+|----------+----------|
+| ~qmcpackc_c_abi_version~ | returns ~RGPOT_QMCPACKC_C_ABI_VERSION~ |
+| ~qmcpackc_has_embedded~ | 1 when the build holds the embedded arm |
+| ~qmcpackc_session_create~ | a session from a bare ~QmcpackParams~ |
+| ~qmcpackc_session_last_error~ | full text of the last error on the session |
+| ~qmcpackc_session_run_directory~ | the directory of the session's files |
+| ~qmcpackc_session_last_estimate~ | pooled statistics of the geometry held; -1 when there is no estimate |
+| ~qmcpackc_estimate_scalar~ | the estimate of one ~scalar.dat~ text, with no session |
+
+* ~qmcpackc_session_calculate_result~ in detail
+
+| Situation | ~ok~ | ~*size~ | Effect |
+|-----------+------+---------+--------|
+| success | 1 | bytes written | the pool grew by the sections run |
+| buffer NULL or too small | 0 | bytes needed | nothing runs |
+| ~ForceInput~ invalid | 0 | 0 | nothing runs |
+| a template refuses the request | 0 | 0 | the geometry is dropped |
+| a run fails | 0 | 0 | the geometry is dropped |
+| pool shorter than 16 blocks | 0 | 0 | the pool is kept; the next call adds to it |
+
+* ~QmcpackCEstimate~
+
+| Field | Meaning |
+|-------+---------|
+| ~mean~ | weighted mean of ~LocalEnergy~ |
+| ~standard_error~ | the value reported as the uncertainty |
+| ~naive_standard_error~ | level 0, blocks taken as independent |
+| ~local_energy_variance~ | weighted mean of ~LocalEnergy_sq~ minus the mean squared |
+| ~effective_samples~ | blocks times (naive / reported) squared |
+| ~blocks~ | blocks in the estimate |
+| ~discarded~ | equilibration blocks left out |
+| ~sections~ | sections pooled |
+| ~plateau_level~, ~plateau_blocks~ | the level the plateau rule chose and its block count |
+| ~plateau~ | 0 when that level has fewer than 16 blocks |
+
+* ~Capabilities~
+
+| Field | Value |
+|-------+-------|
+| ~backendName~ | ~qmcpackc~ |
+| ~operations~ | ~energy~ |
+| ~configKinds~ | ~qmcpack~ |
+| ~loweredCommonFields~ | empty |
+| ~energyStochastic~ | true |
+| ~protocolFamily~, ~protocolMajor~, ~protocolMinor~ | ~rgpot.potentials~, 1, 5 |
+| ~schemaVersion~ | ~rgconf@~ and the pinned commit |

@@ -1,0 +1,37 @@
+#+TITLE: Troubleshooting
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:t
+
+Every failure is an error result (~ok == 0~) with a message.
+~QmcpackCResult.message~ holds its first 511 bytes;
+~qmcpackc_session_last_error()~ and ~qmcpackc_last_error()~ hold all of it,
+including the tail of what QMCPACK wrote.
+A failed call writes no ~PotentialResult~, and the session drops the
+geometry it held.
+
+| Message holds | Cause | What to do |
+|---------------+-------+------------|
+| ~is not an executable file and is not on PATH~ | the first entry of ~command~ | give an absolute path |
+| ~exited with status N~ | QMCPACK failed | read the tails that follow in the message; keep the files with ~QMCPACKC_KEEP_FILES=1~ |
+| ~wrote no scalar.dat~ | the run ended with status 0 and no series | the section template did not produce a run; check it |
+| ~scalar.dat files for its last series~ | a twist-averaged or grouped run | one twist per session; runs with several are not pooled |
+| ~malformed scalar.dat~ | a truncated or foreign file | read the named row |
+| ~fewer than the 16~ | the pool is too short for an estimate | raise ~blocksPerSection~, or call again on the same geometry |
+| ~all hold the same energy~ | a series with no scatter | the section did not sample; check steps and walkers |
+| ~holds the unknown token~ | a token the engine does not know | see [[file:../reference/qmcpackparams.org][the token list]] |
+| ~is not set~ | a token whose field is 0 or empty, or a missing box or orbital key | set the field or remove the token |
+| ~no embedded QMCPACK~ | an empty ~command~ in a default build | set ~command~, or build the embedded arm |
+| ~one system per process~ | two sessions on the embedded arm | destroy or reconfigure the session that holds the system |
+| ~PotentialConfig.common is set~ | a ~CommonMethodSpec~ overlay | the method lives in the templates; send the ~qmcpack~ arm alone |
+
+* The error bar does not shrink
+Without a plateau the reply carries the largest standard error any
+reblocking level gave, which can grow when a short section is added.
+~qmcpackc_session_last_estimate()~ reports ~plateau~, the level, and the
+blocks at that level.
+More blocks per section, or more calls, reach a plateau.
+
+* The target is never met
+A call with ~targetEnergyUncertainty~ stops at ~maxBlocks~ pooled blocks and
+answers with what it has.
+Compare ~energyUncertainty~ with the target before trusting that it was
+reached.

@@ -1,0 +1,55 @@
+#+TITLE: qmcpackc
+#+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:t
+
+* Overview
+~qmcpackc~ is the C ABI layer that makes [[https://qmcpack.org][QMCPACK]] an energy engine for
+OmniPotentRPC tools.
+A host asks for the energy of a geometry and gets back three numbers: the
+variational or diffusion Monte Carlo energy, one standard error, and the
+effective number of independent samples behind it.
+It gets no forces.
+
+| Message | Owns | Typical lifetime |
+|---------+------+------------------|
+| ~QmcpackParams~ | the two deck templates, the sampling knobs, the command of the process arm | one session |
+| ~ForceInput~ | positions, atomic numbers, cell, units, the orbital key | one call |
+| ~PotentialResult~ | ~energy~, ~energyUncertainty~, ~energySamples~, ~forcesValid = false~ | one reply |
+
+The energy of a geometry is cumulative.
+A call for the geometry a session already holds runs more sampling and
+pools it with what the session has, so the error bar of the reply shrinks
+with every call.
+
+Two arms run QMCPACK behind one seam.
+The process arm starts the ~qmcpack~ executable for every sampling section.
+The embedded arm calls a QMCPACK linked into the host process and keeps the
+wavefunction and the walkers in memory between calls; the process arm does
+not.
+
+* Start here
+
+| Task | Page |
+|-------------+------|
+| See an energy with an error bar come out of the C API | [[file:tutorials/first-energy.org][First energy]] |
+| Build and install the library | [[file:howto/install.org][Install]] |
+| Write the two deck templates | [[file:howto/write-templates.org][Write the templates]] |
+| Link QMCPACK into the process | [[file:howto/embedded-arm.org][Build the embedded arm]] |
+| Read a failure | [[file:howto/troubleshooting.org][Troubleshooting]] |
+| Know what the error bar means | [[file:explanation/statistics.org][Statistics]] |
+| Know why there are two arms | [[file:explanation/architecture.org][Architecture]] |
+| Look up a function | [[file:reference/c-abi.org][C ABI reference]] |
+| Look up a field or a token | [[file:reference/qmcpackparams.org][QmcpackParams and tokens]] |
+| Look up an environment variable or a file of a run | [[file:reference/environment.org][Environment and files]] |
+
+* Citation
+The blocking estimate is H. Flyvbjerg and H. G. Petersen, /J. Chem. Phys./
+*91*, 461 (1989), [[https://doi.org/10.1063/1.457480][doi:10.1063/1.457480]].
+The equilibration rule is K. P. White, /Simulation/ *69*, 323 (1997),
+[[https://doi.org/10.1177/003754979706900601][doi:10.1177/003754979706900601]].
+Cite QMCPACK as its own documentation asks.
+
+* License
+MIT for this wrapper.
+QMCPACK is distributed under the University of Illinois/NCSA Open Source
+License and is not part of this repository.

@@ -1,0 +1,6 @@
+#+TITLE: Changelog
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:t
+
+* Changelog
+The repository changelog is ~CHANGELOG.md~ at the top of the tree, built
+with towncrier from the fragments in ~docs/newsfragments/~.

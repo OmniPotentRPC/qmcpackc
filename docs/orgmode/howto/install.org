@@ -1,0 +1,53 @@
+#+TITLE: Install
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:t
+
+* Requirements
+
+| Tool | Version | Used for |
+|------+---------+----------|
+| C compiler | C11 | the Cap'n Proto boundary and the generated schema code |
+| C++ compiler | C++17 | the estimator, the decks, the runners, the session |
+| meson, ninja | meson 1.3 or newer | the build |
+| ~capnp~ | 1.0 or newer | compiling the schema; the C runtime and code generator are vendored |
+| Python | 3.10 or newer | build helpers and the test stand-in |
+
+No QMCPACK is needed for the default build.
+With Pixi, ~pixi run test~ installs the tools and runs the suite.
+
+* Build and install
+
+#+begin_src sh
+meson setup build --prefix "$PWD/prefix"
+meson compile -C build
+meson test -C build
+meson install -C build
+#+end_src
+
+This installs ~lib/libqmcpackc.so.1~, ~include/qmcpackc/qmcpackc.h~,
+~lib/pkgconfig/qmcpackc.pc~ and the schema under ~share/qmcpackc/schema/~.
+
+#+begin_src sh
+export PKG_CONFIG_PATH="$PWD/prefix/lib/pkgconfig:$PWD/prefix/lib64/pkgconfig"
+pkg-config --cflags --libs qmcpackc
+#+end_src
+
+* Build options
+
+| Option | Default | Effect |
+|--------+---------+--------|
+| ~with_tests~ | true | build the tests |
+| ~schema_sync~ | auto | fetch the pinned rgconf commit and compare the vendored schema with it; ~disabled~ skips the fetch |
+| ~with_qmcpack~ | false | build the embedded arm against ~libqmcpackc_embed.so~ |
+| ~qmcpack_embed_dir~ | empty | directory with ~qmcpackc_embed.h~ and ~libqmcpackc_embed.so~ |
+| ~qmcpack_embed_fake~ | false | link the test double of the embed interface instead of QMCPACK; for tests only |
+
+* Sanitizers
+
+#+begin_src sh
+meson setup build-sanitize -Dwith_qmcpack=true -Dqmcpack_embed_fake=true \
+  -Db_sanitize=address,undefined -Db_lundef=false
+meson test -C build-sanitize
+#+end_src
+
+The vendored c-capnproto runtime is built without sanitizers
+(~b_sanitize=none~ on the subproject); meson 1.4 or newer honours that.

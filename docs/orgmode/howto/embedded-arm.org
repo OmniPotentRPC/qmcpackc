@@ -1,0 +1,62 @@
+#+TITLE: Build the embedded arm
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:t
+
+The embedded arm calls a QMCPACK that is linked into the host process.
+It needs ~libqmcpackc_embed.so~, which is compiled inside a QMCPACK build
+tree from the four files in ~embed/~.
+
+* Build the embedded library
+
+QMCPACK ~develop~ lacks two things the library needs: a way to run one more
+~<qmc>~ section on a ~QMCMain~ that has already executed, and a CMake hook
+that builds outside targets against QMCPACK's libraries.
+The branch ~embed/qmcmain-further-sections~ of
+[[https://github.com/HaoZeke/qmcpack]] adds both.
+
+#+begin_src sh
+git clone -b embed/qmcmain-further-sections https://github.com/HaoZeke/qmcpack
+cmake -S qmcpack -B qmcpack/build \
+  -DQMC_EMBED_SOURCE_DIR=/path/to/qmcpackc/embed
+cmake --build qmcpack/build --target qmcpackc_embed qmcpackc_embed_smoke
+#+end_src
+
+Add the options of the QMCPACK build you want (MPI, complex, GPU) to the
+~cmake~ line.
+The result is ~qmcpack/build/lib/libqmcpackc_embed.so~.
+
+* Check it alone
+
+#+begin_src sh
+qmcpack/build/bin/qmcpackc_embed_smoke system.xml section.xml 3
+#+end_src
+
+~system.xml~ is a rendered system input (no tokens, no ~<qmc>~ element) and
+~section.xml~ one ~<qmc>~ element.
+The program prints one ~EMBED_SECTION~ line per section with the
+~scalar.dat~ it wrote, then ~EMBED_SMOKE_OK~.
+
+* Build the engine against it
+
+Put ~qmcpackc_embed.h~ and ~libqmcpackc_embed.so~ in one directory (links
+are enough) and name it:
+
+#+begin_src sh
+meson setup build -Dwith_qmcpack=true -Dqmcpack_embed_dir=/path/to/that/directory
+meson compile -C build
+#+end_src
+
+~qmcpackc_has_embedded()~ returns 1 in this build.
+
+* Select the arm
+Leave ~QmcpackParams.command~ empty.
+A build without the embedded arm refuses such a configuration when the
+session is created.
+
+* Limits
+
+- One process holds one open system.
+  A second session that asks for a geometry while another session holds one
+  gets an error result; destroy the first session or send it another
+  configuration first.
+- A failure QMCPACK reports through ~APP_ABORT~ ends the process.
+- Call ~qmcpackc_finalize()~ before the host finalizes MPI itself.

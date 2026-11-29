@@ -1,0 +1,31 @@
+#+TITLE: Environment and files
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:t
+
+* Environment variables
+
+| Variable | Read by | Effect |
+|----------+---------+--------|
+| ~RGPOT_QMCPACK~ | ~qmcpackc_available()~ | name or path of the executable the availability check looks for instead of ~qmcpack~ |
+| ~QMCPACKC_KEEP_FILES~ | ~qmcpackc_session_destroy()~ | set to anything but ~0~: the run directory is kept |
+| ~TMPDIR~ | session creation | parent of the run directory when ~workDir~ is empty |
+| ~PATH~ | the process arm | lookup of a ~command~ entry without a ~/~ |
+| ~QMCPACKC_FAKE_FIXTURE~ | the test double of the embed interface | the series it writes; tests only |
+
+rgpot finds the library itself through ~QMCPACKC_LIBRARY~ or
+~RGPOT_QMCPACKC_ENGINE~, as it does for the other engines.
+
+* Files of a run
+A session creates ~qmcpackc-XXXXXX~ under ~workDir~.
+
+| Path | Written by | Holds |
+|------+------------+-------|
+| ~gNNNN/~ | the session | everything of the NNNN-th geometry the session opened, from 1 |
+| ~gNNNN/system.xml~ | the session | the rendered system input |
+| ~gNNNN/sMMMM/~ | the process arm | one run, MMMM from 0 |
+| ~gNNNN/sMMMM/qmc.in.xml~ | the process arm | the complete input: system part, then the section |
+| ~gNNNN/sMMMM/qmcpack.out~, ~qmcpack.err~ | the process arm | standard output and error of the run |
+| ~gNNNN/sMMMM/rgpot-walkers.config.h5~ | the process arm | link to the checkpoint of the section before |
+| ~gNNNN/ID.sMMM.scalar.dat~ | the embedded arm | the series of section MMM; QMCPACK counts the series |
+
+The embedded arm sends QMCPACK's log to ~qmcpackc-embed-PID.log~ in the
+temporary directory; ~qmcpackc_finalize()~ removes it.

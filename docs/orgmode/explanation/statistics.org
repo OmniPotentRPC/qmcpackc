@@ -1,0 +1,96 @@
+#+TITLE: Statistics
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:t
+
+* What is read
+QMCPACK writes one row per block to ~scalar.dat~.
+The engine reads three columns by the names in the ~#~ header line:
+~LocalEnergy~, ~LocalEnergy_sq~ and ~BlockWeight~.
+A block is already an average over the steps and walkers of that block.
+
+* Equilibration
+The first blocks of a section that starts new walkers are a transient.
+The engine discards
+
+- ~equilibrationBlocks~ leading blocks when that field is set, or
+- when it is 0, the count $d$ that the marginal standard error rule picks:
+  the $d$ between 0 and half the section that minimises
+  $\sum_{i \ge d} (x_i - \bar{x}_d)^2 / (n - d)^2$,
+  the squared standard error of the mean of the blocks that remain.
+
+A section that continues the walkers of the section before it has no
+transient and loses no block.
+On the embedded arm that is every section of a geometry after the first.
+On the process arm it is a section that read the previous section's
+checkpoint files.
+
+The rule is applied to each section alone, before pooling.
+
+* Pooling
+The pool of a geometry is the concatenation, in the order the sections ran,
+of the blocks each section kept.
+The pool lives as long as the session holds the geometry.
+A call with another geometry, a new configuration, or a failed run empties
+it.
+
+Two geometries are the same when positions, atomic numbers, cell, length
+unit and orbital key are equal bit for bit.
+There is no tolerance: a host that wants more sampling sends the very same
+numbers.
+
+* The energy
+The energy is the weighted mean over the pool, with $w_i$ the block weight
+and $x_i$ the block energy:
+
+$\bar{x} = \sum_i w_i x_i / \sum_i w_i$.
+
+* The standard error
+Blocks are correlated in time, so the scatter of the blocks understates the
+error of the mean.
+The engine uses the blocking method of Flyvbjerg and Petersen.
+At level 0 the standard error is computed as if the blocks were
+independent:
+
+$s_0^2 = \frac{n}{n - 1} \sum_i w_i^2 (x_i - \bar{x})^2 / (\sum_i w_i)^2$.
+
+Neighbouring blocks are then merged in pairs (weights add, energies combine
+by weight, an odd last block is dropped) and the same formula gives $s_1$,
+and so on down to two blocks.
+While the merged blocks are still correlated, $s_k$ grows with $k$; once
+they are longer than the correlation time it stays flat within its own
+uncertainty, $s_k / \sqrt{2 (n_k - 1)}$.
+
+The plateau rule: the level reported is the first level $k$ such that no
+later level $j$ has $s_j - s_j / \sqrt{2 (n_j - 1)} > s_k$.
+The plateau counts as reached when that level has at least 16 blocks.
+
+When it has fewer, the estimate was still growing and $s_k$ is a lower
+bound.
+The engine then reports the largest $s_j$ of any level instead, and
+~qmcpackc_session_last_estimate()~ returns ~plateau = 0~.
+
+* The effective sample count
+~energySamples~ is $n (s_0 / s)^2$, rounded, at least 1 and at most $n$,
+with $n$ the pooled blocks and $s$ the reported standard error.
+For uncorrelated blocks it is $n$; for blocks with correlation time $\tau$
+it is about $n / (2 \tau)$.
+
+* The loop to a target
+With ~targetEnergyUncertainty~ set, one call runs sections until the pool
+has a plateau with $s$ at or below the target, or the pool holds
+~maxBlocks~ blocks.
+The target is in ~energyUnit~, the unit of the ~scalar.dat~.
+A call that finds the target already met, or the pool already full, runs
+nothing and answers from the pool.
+
+Without a target each call adds one section, and the host decides when to
+stop.
+
+* What the error bar does not cover
+The standard error is statistical.
+It says nothing about the fixed-node error, the time-step error, the
+population bias or a wavefunction that changed between geometries.
+
+* Checks
+The unit tests check the estimate on a synthetic AR(1) series, whose
+variance and correlation time are known in closed form, and on a DMC series
+QMCPACK wrote; ~tests/data/README.md~ lists the reference numbers.

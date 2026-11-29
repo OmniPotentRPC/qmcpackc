@@ -1,0 +1,74 @@
+#+TITLE: Write the templates
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:t
+
+A QMCPACK input for this engine is split in two files.
+
+* The system template
+Take a working QMCPACK input and remove every ~<qmc>~ element (and any
+~<loop>~ around them).
+What is left, from ~<simulation>~ to ~</simulation>~, is the system
+template: project, particle sets, wavefunction, Hamiltonian.
+
+Then replace the geometry with tokens.
+
+| In the input | Put |
+|--------------+-----|
+| the rows of the ion positions | ~@RGPOT_POSITIONS@~ |
+| the three rows of the lattice | ~@RGPOT_LATTICE@~ |
+| the ion count | ~@RGPOT_NATOMS@~ |
+| the list of ion species | ~@RGPOT_IONIDS@~ |
+| the path of the orbital file | ~@RGPOT_ORBITAL_FILE@~ |
+
+Every number the engine writes is in bohr, so the elements that hold the
+tokens need ~units="bohr"~ or QMCPACK's default.
+Positions come in the order of ~ForceInput.pos~.
+
+Give every file the input names (pseudopotentials, orbitals) as an absolute
+path: a run happens in a directory the engine creates.
+
+* The section template
+The section template is one ~<qmc>~ element.
+Any parameter can be written out; the tokens exist for the values the host
+sets through ~QmcpackParams~.
+
+#+begin_src xml
+<qmc method="@RGPOT_METHOD@" move="pbyp">
+  <parameter name="walkers_per_rank">@RGPOT_WALKERS@</parameter>
+  <parameter name="timestep">@RGPOT_TIMESTEP@</parameter>
+  <parameter name="blocks">@RGPOT_BLOCKS@</parameter>
+  <parameter name="steps">@RGPOT_STEPS@</parameter>
+</qmc>
+#+end_src
+
+A token whose field is left at 0 is refused when the template holds it, so
+either set the field or write the number into the template.
+
+A section should write at least 16 blocks after equilibration.
+With fewer, one call cannot give an error estimate and returns an error
+until further calls have pooled enough.
+
+* Orbitals
+The engine never generates orbitals.
+When the orbitals depend on the geometry, prepare one file per geometry,
+name the files by an integer key, set ~orbitalFileTemplate~ to the path with
+~@RGPOT_ORBITAL_KEY@~ in place of the key, and send the key in
+~ForceInput.orbitalKey~ with ~hasOrbitalKey = true~.
+A call with another key is a call for another geometry.
+
+* The command
+The process arm runs ~command~ as an argument vector, with no shell.
+
+#+begin_example
+["mpirun", "-np", "16", "/opt/qmcpack/bin/qmcpack", "@RGPOT_INPUT@"]
+#+end_example
+
+~@RGPOT_INPUT@~ becomes the name of the input file and ~@RGPOT_WORKDIR@~
+the directory of the run, which is also the working directory of the
+process.
+The first entry is looked up on ~PATH~ unless it holds a ~/~.
+
+* Check the result
+~qmcpackc_configure()~ checks a ~PotentialConfig~ without running anything:
+it reads both templates and reports the first field that does not fit.
+Set ~QMCPACKC_KEEP_FILES=1~ to keep the run directory and read the inputs
+the engine wrote ([[file:../reference/environment.org][files of a run]]).
