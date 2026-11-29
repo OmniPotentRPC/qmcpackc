@@ -55,10 +55,15 @@ if embed_fake
 endif
 
 dl_dep = cc.find_library('dl', required: false)
+# A C program that loads the library, as a C host does. Under clang with the
+# undefined-behaviour sanitizer the library refers to the C++ part of the
+# sanitizer runtime, which lives in the executable: the C++ linker driver puts
+# it there. Without sanitizers the choice of driver changes nothing.
 profile_dlopen = executable(
   'test_profile_dlopen',
   'test_profile_dlopen.c',
   dependencies: [dl_dep],
+  link_language: 'cpp',
 )
 test('profile_dlopen', profile_dlopen, args: [libqmcpackc], suite: ['abi'], timeout: 60)
 
