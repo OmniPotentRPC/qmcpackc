@@ -164,3 +164,7 @@ pkgconfig.generate(
   version: meson.project_version(),
   description: 'Stable C ABI for running QMCPACK as an rgpot energy engine',
 )
+
+if get_option('with_tests')
+  subdir('tests')
+endif
