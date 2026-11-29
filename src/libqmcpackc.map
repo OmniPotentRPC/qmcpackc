@@ -1,0 +1,9 @@
+/* Only the qmcpackc_ C ABI leaves libqmcpackc; the vendored Cap'n Proto
+ * runtime, the generated schema code and the C++ internals stay internal.
+ * The test double of the embed interface is hidden by its visibility. */
+{
+  global:
+    qmcpackc_*;
+  local:
+    *;
+};

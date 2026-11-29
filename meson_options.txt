@@ -1,0 +1,9 @@
+option('with_tests', type: 'boolean', value: true, description: 'Build tests')
+option('schema_sync', type: 'feature', value: 'auto',
+       description: 'Fetch the pinned rgconf commit and check the vendored schema against it')
+option('with_qmcpack', type: 'boolean', value: false,
+       description: 'Build the embedded arm against libqmcpackc_embed (see embed/README.md)')
+option('qmcpack_embed_dir', type: 'string', value: '',
+       description: 'Directory holding qmcpackc_embed.h and libqmcpackc_embed.so')
+option('qmcpack_embed_fake', type: 'boolean', value: false,
+       description: 'Link a test double of the embed interface instead of QMCPACK (tests only)')

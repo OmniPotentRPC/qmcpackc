@@ -1,0 +1,6 @@
+[wrap-git]
+directory = rgconf-5c8618d8597a52028ca74ca3610b772455284111
+url = https://github.com/OmniPotentRPC/rgconf.git
+revision = 5c8618d8597a52028ca74ca3610b772455284111
+depth = 1
+patch_directory = rgconf-schema
