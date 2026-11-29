@@ -528,7 +528,10 @@ static void get_member(struct str *func, struct field *f, const char *ptr, const
 
 	switch (f->v.t.which) {
 	case Type__bool:
-		str_addf(func, "%s = (capn_read8(%s, %d) & %d) != %d;\n",
+		/* The wire bit is the value XOR the default; the masked byte is
+		 * reduced to 0 or 1 before the comparison, so a default of true
+		 * reads back at any bit position. */
+		str_addf(func, "%s = ((capn_read8(%s, %d) & %d) != 0) != %d;\n",
 				var, ptr, f->f.slot.offset/8, 1 << (f->f.slot.offset%8), (int)f->v.intval);
 		return;
 	case Type_int8:

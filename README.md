@@ -149,6 +149,12 @@ minor 5 adds `PotentialResult.energyUncertainty`, `energySamples` and
 commit when it can be fetched (`-Dschema_sync=auto`, the default;
 `disabled` skips the fetch).
 
+The vendored code generator differs from the copy in orcac in one line: a
+`Bool` field reads as the wire bit XOR its schema default at every bit
+position. The unpatched reader compares the masked byte with the default,
+which returns true for every default-true field outside bit 0 of its byte,
+`PotentialResult.forcesValid` among them.
+
 ## Build
 
 ```
