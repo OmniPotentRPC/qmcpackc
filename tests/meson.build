@@ -61,3 +61,42 @@ profile_dlopen = executable(
   dependencies: [dl_dep],
 )
 test('profile_dlopen', profile_dlopen, args: [libqmcpackc], suite: ['abi'], timeout: 60)
+
+test(
+  'readme-abi-surface',
+  python,
+  args: [meson.current_source_dir() / 'test_readme_abi_surface.py'],
+  suite: ['docs', 'packaging'],
+)
+test(
+  'meson-install-contract',
+  python,
+  args: [meson.current_source_dir() / 'test_meson_install_contract.py'],
+  suite: ['packaging'],
+)
+meson_prog = find_program('meson', required: false)
+pkg_config_prog = find_program('pkg-config', 'pkgconf', required: false)
+if meson_prog.found() and pkg_config_prog.found()
+  test(
+    'qmcpackc-installed-pkgconfig-consumer',
+    python,
+    args: [
+      meson.current_source_dir() / 'test_installed_pkgconfig_consumer.py',
+      '--source-dir',
+      meson.project_source_root(),
+      '--build-root',
+      meson.current_build_dir() / 'installed-pkgconfig-consumer',
+      '--install-prefix',
+      meson.current_build_dir() / 'installed-pkgconfig-consumer-prefix',
+      '--meson',
+      meson_prog.full_path(),
+      '--cc',
+      cc.cmd_array().length() > 1 ? cc.cmd_array()[1] : cc.cmd_array()[0],
+      '--pkg-config',
+      pkg_config_prog.full_path(),
+    ],
+    is_parallel: false,
+    timeout: 600,
+    suite: ['packaging'],
+  )
+endif
