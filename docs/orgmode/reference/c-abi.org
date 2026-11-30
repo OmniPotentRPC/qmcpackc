@@ -49,6 +49,7 @@ lowers faithfully into a QMCPACK deck, and ~loweredCommonFields~ is empty.
 | ~qmcpackc_has_embedded~ | 1 when the build holds the embedded arm |
 | ~qmcpackc_session_create~ | a session from a bare ~QmcpackParams~ |
 | ~qmcpackc_session_last_error~ | full text of the last error on the session |
+| ~qmcpackc_session_warning~ | empty, or why the session's results do not repeat (no ~<random seed>~ in the system template) |
 | ~qmcpackc_session_run_directory~ | the directory of the session's files |
 | ~qmcpackc_session_last_estimate~ | pooled statistics of the geometry held; -1 when there is no estimate |
 | ~qmcpackc_estimate_scalar~ | the estimate of one ~scalar.dat~ text, with no session |

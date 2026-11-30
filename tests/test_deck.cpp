@@ -124,6 +124,36 @@ void testSystem() {
 }
 
 // A section carries the run values and its index.
+// The seed of a system input, its absence, and the offset of a section.
+void testSeed() {
+  const std::string seeded =
+      "<simulation>\n  <random seed=\"17\"/>\n</simulation>\n";
+  CHECK(qmc::randomSeed(seeded) == 17);
+  CHECK(qmc::repeatabilityWarning(seeded).empty());
+  CHECK(qmc::randomSeed("<random parallel=\"true\" seed = '5' />") == 5);
+  CHECK(qmc::randomSeed("<random\n  seed=\"0\"/>") == 0);
+
+  // No element, no attribute, a word that only ends in seed, no number.
+  CHECK(!qmc::randomSeed("<simulation/>"));
+  CHECK(!qmc::randomSeed("<random/>"));
+  CHECK(!qmc::randomSeed("<random reseed=\"3\"/>"));
+  CHECK(!qmc::randomSeed("<random seed=\"abc\"/>"));
+  CHECK(!qmc::randomSeed("<randomize seed=\"3\"/>"));
+  CHECK(qmc::repeatabilityWarning("<simulation/>").find("no <random seed") !=
+        std::string::npos);
+  // A negative seed is QMCPACK's request for the clock.
+  CHECK(qmc::randomSeed("<random seed=\"-1\"/>") == -1);
+  CHECK(qmc::repeatabilityWarning("<random seed=\"-1\"/>").find("negative") !=
+        std::string::npos);
+
+  CHECK(qmc::withSeedOffset(seeded, 3) ==
+        "<simulation>\n  <random seed=\"20\"/>\n</simulation>\n");
+  CHECK(qmc::withSeedOffset(seeded, 0) == seeded);
+  CHECK(qmc::withSeedOffset("<simulation/>", 3) == "<simulation/>");
+  CHECK(qmc::withSeedOffset("<random seed=\"-1\"/>", 3) ==
+        "<random seed=\"-1\"/>");
+}
+
 void testSection() {
   const std::string section_template =
       "<qmc method=\"@RGPOT_METHOD@\" move=\"pbyp\">\n"
@@ -216,6 +246,7 @@ void testUnits() {
 
 int main() {
   testSystem();
+  testSeed();
   testSection();
   testCompose();
   testUnits();

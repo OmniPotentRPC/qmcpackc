@@ -135,6 +135,115 @@ bool holdsQmcSection(const std::string &text) {
   return false;
 }
 
+namespace {
+
+/// Where the value of the seed attribute of the first `<random>` element
+/// sits in a text.
+struct SeedSpan {
+  std::size_t begin = 0;
+  std::size_t end = 0;
+};
+
+bool isSpace(char c) {
+  return c == ' ' || c == '\t' || c == '\n' || c == '\r';
+}
+
+std::optional<SeedSpan> seedSpan(const std::string &text) {
+  std::size_t at = 0;
+  while ((at = text.find("<random", at)) != std::string::npos) {
+    const std::size_t after = at + 7;
+    at = after;
+    if (after >= text.size() ||
+        !(isSpace(text[after]) || text[after] == '/' || text[after] == '>')) {
+      continue;
+    }
+    const std::size_t tag_end = text.find('>', after);
+    if (tag_end == std::string::npos) {
+      return std::nullopt;
+    }
+    std::size_t pos = after;
+    while ((pos = text.find("seed", pos)) != std::string::npos &&
+           pos < tag_end) {
+      std::size_t cursor = pos + 4;
+      const bool starts_word = isSpace(text[pos - 1]);
+      pos = cursor;
+      while (cursor < tag_end && isSpace(text[cursor])) {
+        ++cursor;
+      }
+      if (!starts_word || cursor >= tag_end || text[cursor] != '=') {
+        continue;
+      }
+      ++cursor;
+      while (cursor < tag_end && isSpace(text[cursor])) {
+        ++cursor;
+      }
+      if (cursor >= tag_end || (text[cursor] != '"' && text[cursor] != '\'')) {
+        continue;
+      }
+      const char quote = text[cursor];
+      const std::size_t close = text.find(quote, cursor + 1);
+      if (close == std::string::npos || close > tag_end) {
+        continue;
+      }
+      return SeedSpan{cursor + 1, close};
+    }
+    // The first <random> element decides.
+    return std::nullopt;
+  }
+  return std::nullopt;
+}
+
+std::optional<long long> seedValue(const std::string &text,
+                                   const SeedSpan &span) {
+  const std::string value = text.substr(span.begin, span.end - span.begin);
+  char *end = nullptr;
+  const long long seed = std::strtoll(value.c_str(), &end, 10);
+  if (value.empty() || end == value.c_str()) {
+    return std::nullopt;
+  }
+  while (*end != '\0' && isSpace(*end)) {
+    ++end;
+  }
+  if (*end != '\0') {
+    return std::nullopt;
+  }
+  return seed;
+}
+
+} // namespace
+
+std::optional<long long> randomSeed(const std::string &text) {
+  const auto span = seedSpan(text);
+  return span ? seedValue(text, *span) : std::nullopt;
+}
+
+std::string repeatabilityWarning(const std::string &system_template) {
+  const auto seed = randomSeed(system_template);
+  if (seed && *seed >= 0) {
+    return {};
+  }
+  return std::string("qmcpackc: the system template has ") +
+         (seed ? "a negative seed in its <random> element"
+               : "no <random seed=\"...\"/> element") +
+         ", so QMCPACK seeds from the clock: a repeated run and a reopened "
+         "system give other samples";
+}
+
+std::string withSeedOffset(const std::string &input, std::size_t offset) {
+  const auto span = seedSpan(input);
+  if (!span) {
+    return input;
+  }
+  const auto seed = seedValue(input, *span);
+  if (!seed || *seed < 0) {
+    return input;
+  }
+  std::string out = input;
+  out.replace(span->begin, span->end - span->begin,
+              std::to_string(*seed + static_cast<long long>(offset)));
+  return out;
+}
+
 std::string renderSystem(const std::string &system_template,
                          const SystemValues &values, std::size_t n_atoms,
                          const double *pos_bohr, const int *atomic_numbers,

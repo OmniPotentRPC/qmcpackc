@@ -475,6 +475,70 @@ static void test_walker_continuation(void) {
   qmcpackc_session_destroy(session);
 }
 
+/* A system template with a seed has no warning, and on the process arm a
+ * section that starts new walkers runs with the seed raised by its index. */
+static void test_seed(void) {
+  char seeded_path[1100];
+  snprintf(seeded_path, sizeof(seeded_path), "%s/system-seeded.xml",
+           g_scratch);
+  char text[4096];
+  snprintf(text, sizeof(text),
+           "<?xml version=\"1.0\"?>\n<simulation>\n"
+           "  <project id=\"h2\" series=\"0\"/>\n"
+           "  <random seed=\"17\"/>\n"
+           "  <!-- @RGPOT_POSITIONS@ -->\n"
+           "</simulation>\n");
+  CHECK(write_text(seeded_path, text) == 0);
+
+  struct QmcpackParams p = base_params();
+  QmcpackCSession *plain = make_session(&p, "ok");
+  CHECK(plain != NULL);
+  if (plain) {
+    /* The shared template has no <random> element: the session runs and
+     * says that its results do not repeat. */
+    CHECK(strstr(qmcpackc_session_warning(plain), "no <random seed") != NULL);
+    CHECK(strstr(qmcpackc_session_warning(plain), "clock") != NULL);
+    qmcpackc_session_destroy(plain);
+  }
+  CHECK(qmcpackc_session_warning(NULL)[0] == '\0');
+
+  p.systemTemplatePath = test_text(seeded_path);
+  const char *modes[2] = {"ok", "checkpoint"};
+  for (int m = 0; m < (g_embedded ? 1 : 2); ++m) {
+    QmcpackCSession *session = make_session(&p, modes[m]);
+    CHECK(session != NULL);
+    if (!session)
+      continue;
+    CHECK(qmcpackc_session_warning(session)[0] == '\0');
+    test_result out;
+    size_t written = 0;
+    QmcpackCResult r = call(session, 1.4, "bohr", "hartree", &out, &written);
+    CHECK(r.ok == 1);
+    r = call(session, 1.4, "bohr", "hartree", &out, &written);
+    CHECK(r.ok == 1);
+    if (!g_embedded) {
+      char path[2048];
+      snprintf(path, sizeof(path), "%s/g0001/s0000/qmc.in.xml",
+               qmcpackc_session_run_directory(session));
+      char *first = read_text(path);
+      snprintf(path, sizeof(path), "%s/g0001/s0001/qmc.in.xml",
+               qmcpackc_session_run_directory(session));
+      char *second = read_text(path);
+      CHECK(first != NULL && second != NULL);
+      if (first && second) {
+        CHECK(strstr(first, "<random seed=\"17\"/>") != NULL);
+        /* New walkers: seed + 1. Walkers read back: the generator state
+         * comes with them and the seed stays. */
+        CHECK(strstr(second, m == 0 ? "<random seed=\"18\"/>"
+                                    : "<random seed=\"17\"/>") != NULL);
+      }
+      free(first);
+      free(second);
+    }
+    qmcpackc_session_destroy(session);
+  }
+}
+
 /* Arguments and configurations that are refused. */
 static void test_refusals(void) {
   struct QmcpackParams p = base_params();
@@ -691,6 +755,7 @@ int main(int argc, char **argv) {
   test_target();
   test_failure();
   test_walker_continuation();
+  test_seed();
   test_refusals();
   test_one_embedded_system();
   qmcpackc_finalize();

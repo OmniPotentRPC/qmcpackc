@@ -203,6 +203,14 @@ qmcpackc_session_create(const void *params_capnp,
 /** Full text of the last error on this session, with output tails. */
 RGPOT_QMCPACKC_API const char *
 qmcpackc_session_last_error(const QmcpackCSession *session);
+/**
+ * A condition of the session that is not an error: empty, or the reason its
+ * results do not repeat. A system template without a `<random seed="..."/>`
+ * element, or with a negative seed, makes QMCPACK seed from the clock; the
+ * session runs and says so here. Never NULL.
+ */
+RGPOT_QMCPACKC_API const char *
+qmcpackc_session_warning(const QmcpackCSession *session);
 /** Directory holding the decks and the files of the runs. */
 RGPOT_QMCPACKC_API const char *
 qmcpackc_session_run_directory(const QmcpackCSession *session);

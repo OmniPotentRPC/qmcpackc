@@ -351,6 +351,12 @@ const char *qmcpackc_session_last_error(const QmcpackCSession *session) {
   return session != nullptr ? session->last_error.c_str() : "";
 }
 
+const char *qmcpackc_session_warning(const QmcpackCSession *session) {
+  return (session != nullptr && session->impl)
+             ? session->impl->warning().c_str()
+             : "";
+}
+
 const char *qmcpackc_session_run_directory(const QmcpackCSession *session) {
   return (session != nullptr && session->impl)
              ? session->impl->runDirectory().c_str()

@@ -70,6 +70,12 @@ SESSION_ENERGY_OK
 | 2 | sees the same geometry, runs one more section and pools its blocks with the first: the samples grow and the error bar shrinks |
 | 3 | follows ~qmcpackc_session_configure~ with ~targetEnergyUncertainty = 1e-3~ and ~maxBlocks = 640~, which drops the pool; the one call then loops sections until the pooled error has a plateau at or below the target or 640 blocks are pooled |
 
+The helium system template carries ~<random seed="71"/>~, so the numbers
+repeat from run to run.
+Results are repeatable only with such an element: without one QMCPACK seeds
+from the clock, and the program prints the session's warning under the run
+directory.
+
 ~forcesValid~ is false in every reply and ~forces~ is empty.
 On the embedded arm the sections of one geometry continue the same walkers
 in memory; on the process arm each section is one run of the executable.

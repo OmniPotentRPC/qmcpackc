@@ -112,6 +112,7 @@ Session::Loaded Session::load(Config config) {
         "qmcpackc: the section template holds no <qmc> element");
   }
   loaded.unit_in_hartree = energyUnitInHartree(config.energy_unit);
+  loaded.warning = repeatabilityWarning(loaded.system_template);
   loaded.runner = config.command.empty() ? makeEmbeddedRunner()
                                          : makeProcessRunner(config.command);
   loaded.config = std::move(config);

@@ -70,6 +70,20 @@ std::string composeInput(const std::string &system_deck,
 /// True when @p text holds a `<qmc>` element (`<qmcsystem>` is not one).
 bool holdsQmcSection(const std::string &text);
 
+/// The seed of the first `<random seed="...">` element of @p text; none
+/// when there is no such element, it has no seed attribute or the value is
+/// not an integer.
+std::optional<long long> randomSeed(const std::string &text);
+
+/// Why a run of @p system_template does not repeat, or empty when it does.
+/// QMCPACK seeds its generators from the clock when the input has no
+/// `<random>` element or the seed is negative.
+std::string repeatabilityWarning(const std::string &system_template);
+
+/// @p input with the seed of its `<random>` element raised by @p offset.
+/// Text without the element, and a negative seed, come back unchanged.
+std::string withSeedOffset(const std::string &input, std::size_t offset);
+
 /// One argument of the command with `@RGPOT_INPUT@` and `@RGPOT_WORKDIR@`
 /// replaced.
 std::string renderArgument(const std::string &argument,

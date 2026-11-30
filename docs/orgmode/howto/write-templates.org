@@ -26,6 +26,13 @@ Positions come in the order of ~ForceInput.pos~.
 Give every file the input names (pseudopotentials, orbitals) as an absolute
 path: a run happens in a directory the engine creates.
 
+Put ~<random seed="71"/>~ (any seed of at least 0) inside ~<simulation>~.
+Results repeat only with one: without it, or with a negative seed, QMCPACK
+seeds from the clock and a repeated run or a reopened system gives other
+samples.
+The engine accepts a template without a seed and says so in
+~qmcpackc_session_warning()~.
+
 * The section template
 The section template is one ~<qmc>~ element.
 Any parameter can be written out; the tokens exist for the values the host

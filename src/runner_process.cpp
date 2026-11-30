@@ -184,7 +184,15 @@ public:
       continued = true;
     }
 
-    const std::string input = composeInput(system_deck_, section);
+    // A section that starts new walkers in a new process would repeat the
+    // samples of the first one under the same seed, and pooling copies of
+    // one series narrows the error bar falsely. Section k runs with the
+    // seed of the template plus k; a section that reads the walkers back
+    // also reads the generator state and keeps the seed.
+    std::string input = composeInput(system_deck_, section);
+    if (!continued && sections_ > 0) {
+      input = withSeedOffset(input, sections_);
+    }
     {
       std::ofstream file(dir / kInputName, std::ios::binary);
       file << input;

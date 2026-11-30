@@ -32,6 +32,17 @@ The pool lives as long as the session holds the geometry.
 A call with another geometry, a new configuration, or a failed run empties
 it.
 
+Pooled sections have to be independent samples.
+On the embedded arm the generator runs on from section to section.
+On the process arm a section that reads the walkers of the section before it
+also reads the generator state.
+A section of the process arm that starts new walkers would repeat the first
+section under the same seed, and pooling copies of one series narrows the
+error bar falsely, so section ~k~ runs with the seed of the system template
+plus ~k~.
+A template without a seed gets no such change: QMCPACK seeds each run from
+the clock.
+
 Two geometries are the same when positions, atomic numbers, cell, length
 unit and orbital key are equal bit for bit.
 There is no tolerance: a host that wants more sampling sends the very same

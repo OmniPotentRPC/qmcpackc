@@ -94,6 +94,8 @@ public:
   StepResult calculate(const Step &step);
 
   const std::string &runDirectory() const { return run_dir_; }
+  /// Empty, or why the results of this configuration do not repeat.
+  const std::string &warning() const { return loaded_.warning; }
   const std::optional<PoolStatistics> &statistics() const { return stats_; }
 
 private:
@@ -102,6 +104,7 @@ private:
     std::string system_template;
     std::string section_template;
     double unit_in_hartree = 1.0;
+    std::string warning;
     std::unique_ptr<Runner> runner;
   };
   static Loaded load(Config config);

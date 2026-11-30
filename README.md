@@ -38,6 +38,17 @@ geometry through QMCPACK's `<mcwalkerset fileroot="..." version="0 6"
 collected="yes"/>` element; without checkpoint files the next section
 starts new walkers.
 
+Results repeat only when the system template carries `<random
+seed="..."/>` with a seed of at least 0. Without it QMCPACK seeds from the
+clock, so a repeated run and a reopened system give other samples. The
+engine runs such a template and reports it in `qmcpackc_session_warning()`
+instead of refusing it: a clock seed is a valid sampling choice, and
+repeatability is opt-in here as it is in the other engines of the family.
+With a seed, a section of the process arm that starts new walkers runs with
+the seed plus its index, so that fresh sections of one geometry are
+independent samples and still repeatable; a section that reads the walkers
+back also reads the generator state and keeps the seed.
+
 The default build (`with_qmcpack=false`) holds the process arm and a stub
 of the embedded arm that reports it is missing. It needs no QMCPACK to
 build or test.
@@ -101,6 +112,7 @@ int qmcpackc_has_embedded(void);
 QmcpackCSession *qmcpackc_session_create(
     const void *params_capnp, size_t params_capnp_size_bytes);
 const char *qmcpackc_session_last_error(const QmcpackCSession *session);
+const char *qmcpackc_session_warning(const QmcpackCSession *session);
 const char *qmcpackc_session_run_directory(const QmcpackCSession *session);
 int qmcpackc_session_last_estimate(
     const QmcpackCSession *session, QmcpackCEstimate *out);
