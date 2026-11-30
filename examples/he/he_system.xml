@@ -1,11 +1,15 @@
 <?xml version="1.0"?>
 <!-- System part of QMCPACK's examples/molecules/He/he_simple.xml (develop,
      1946e2c7f): the sampling section is removed and the ion position is the
-     token qmcpackc fills, in bohr. See README.md in this directory. -->
+     token qmcpackc fills, in bohr, and a <random> element fixes the seed. See README.md in this directory. -->
 <simulation>
 <project id="He" series="0">
   <parameter name="driver_version">batched</parameter>
 </project>
+
+  <!-- A fixed seed: without it QMCPACK seeds from the clock and no run
+       repeats. -->
+  <random seed="71"/>
 
   <!-- Location of atoms -->
 

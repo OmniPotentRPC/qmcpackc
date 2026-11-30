@@ -168,6 +168,8 @@ int main(int argc, char **argv) {
     return 1;
   }
   printf("run directory: %s\n", qmcpackc_session_run_directory(session));
+  if (qmcpackc_session_warning(session)[0] != '\0')
+    printf("warning: %s\n", qmcpackc_session_warning(session));
 
   int rc = 0;
   if (step(session, "call 1: one section", force_input,

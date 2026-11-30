@@ -10,8 +10,10 @@ The two templates `examples/session_energy.c` runs.
 `he_system.xml` is `examples/molecules/He/he_simple.xml` of
 https://github.com/QMCPACK/qmcpack at commit
 `1946e2c7f87ef68c007fe9c5a226edfb48406604` (branch `develop`) with two
-changes: the `<qmc>` section is removed, and the ion position `0.0 0.0 0.0`
-is the token `@RGPOT_POSITIONS@`. The trial function is one Slater-type
+changes and one addition: the `<qmc>` section is removed, the ion position
+`0.0 0.0 0.0` is the token `@RGPOT_POSITIONS@`, and `<random seed="71"/>`
+fixes the seed, without which QMCPACK seeds from the clock and no run
+repeats. The trial function is one Slater-type
 orbital of exponent 2 with a Pade electron-electron Jastrow factor, so no
 orbital file is needed.
 
