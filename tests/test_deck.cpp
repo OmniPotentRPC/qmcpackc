@@ -149,6 +149,21 @@ void testSeed() {
   CHECK(qmc::withSeedOffset(seeded, 3) ==
         "<simulation>\n  <random seed=\"20\"/>\n</simulation>\n");
   CHECK(qmc::withSeedOffset(seeded, 0) == seeded);
+
+  // A comment that names the element before the element itself, as the
+  // helium example's header does, is not the element.
+  const std::string commented =
+      "<!-- a <random> element fixes the seed -->\n"
+      "<simulation>\n  <random seed=\"71\"/>\n</simulation>\n";
+  CHECK(qmc::randomSeed(commented) == 71);
+  CHECK(qmc::repeatabilityWarning(commented).empty());
+  CHECK(qmc::withSeedOffset(commented, 2) ==
+        "<!-- a <random> element fixes the seed -->\n"
+        "<simulation>\n  <random seed=\"73\"/>\n</simulation>\n");
+  // An element commented out is not the element either.
+  CHECK(!qmc::randomSeed("<!-- <random seed=\"9\"/> -->\n<simulation/>"));
+  CHECK(qmc::randomSeed("<!-- <random seed=\"9\"/> --><random seed=\"4\"/>") ==
+        4);
   CHECK(qmc::withSeedOffset("<simulation/>", 3) == "<simulation/>");
   CHECK(qmc::withSeedOffset("<random seed=\"-1\"/>", 3) ==
         "<random seed=\"-1\"/>");

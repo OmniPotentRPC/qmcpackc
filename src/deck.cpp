@@ -148,11 +148,26 @@ bool isSpace(char c) {
   return c == ' ' || c == '\t' || c == '\n' || c == '\r';
 }
 
+/// Whether `at` lies inside an XML comment `<!-- ... -->` of `text`.
+bool inComment(const std::string &text, std::size_t at) {
+  const std::size_t open = text.rfind("<!--", at);
+  if (open == std::string::npos) {
+    return false;
+  }
+  const std::size_t close = text.find("-->", open + 4);
+  return close == std::string::npos || close + 3 > at;
+}
+
 std::optional<SeedSpan> seedSpan(const std::string &text) {
   std::size_t at = 0;
   while ((at = text.find("<random", at)) != std::string::npos) {
     const std::size_t after = at + 7;
+    const bool commented = inComment(text, at);
     at = after;
+    // A comment that names the element is not the element.
+    if (commented) {
+      continue;
+    }
     if (after >= text.size() ||
         !(isSpace(text[after]) || text[after] == '/' || text[after] == '>')) {
       continue;
