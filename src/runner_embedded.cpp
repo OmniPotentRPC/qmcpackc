@@ -133,9 +133,11 @@ public:
       throw RunError("qmcpackc: a section was asked for with no open system");
     }
     const DirectoryGuard guard(work_dir_);
+    const std::string resolved_xml =
+        resolveWarmupSection(qmc_section_xml, sections_ == 0);
     char err[1024] = "";
     char scalar[1024] = "";
-    if (qmcpackc_embed_run_section(qmc_section_xml.c_str(), scalar,
+    if (qmcpackc_embed_run_section(resolved_xml.c_str(), scalar,
                                    sizeof(scalar), err, sizeof(err)) != 0) {
       throw RunError(std::string("qmcpackc: the section failed inside "
                                  "QMCPACK: ") +

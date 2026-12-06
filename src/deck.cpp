@@ -364,8 +364,56 @@ std::string renderSection(const std::string &section_template,
   }
   replaceAll(section, "@RGPOT_METHOD@", values.method);
   replaceAll(section, "@RGPOT_SECTION@", std::to_string(values.section));
-  refuseUnknownToken(section, "section");
+  // Validate optional warmup markers before checking for unknown tokens.
+  (void)resolveWarmupSection(section, true);
+  (void)resolveWarmupSection(section, false);
+  // Temporarily remove known warmup tokens so refuseUnknownToken checks only
+  // unexpected @RGPOT_...@ tokens.
+  std::string probe = section;
+  replaceAll(probe, "<!-- @RGPOT_WARMUP_BEGIN@ -->", "");
+  replaceAll(probe, "<!-- @RGPOT_WARMUP_END@ -->", "");
+  refuseUnknownToken(probe, "section");
   return section;
+}
+
+std::string resolveWarmupSection(const std::string &section_xml,
+                                 bool keep_warmup) {
+  static const std::string kBegin = "<!-- @RGPOT_WARMUP_BEGIN@ -->";
+  static const std::string kEnd = "<!-- @RGPOT_WARMUP_END@ -->";
+  std::string out = section_xml;
+  std::size_t cursor = 0;
+  for (;;) {
+    const std::size_t b = out.find(kBegin, cursor);
+    const std::size_t e = out.find(kEnd, cursor);
+    if (b == std::string::npos && e == std::string::npos) {
+      break;
+    }
+    if (b == std::string::npos || e == std::string::npos || e < b) {
+      throw std::invalid_argument(
+          "qmcpackc: mismatched @RGPOT_WARMUP_BEGIN@ / @RGPOT_WARMUP_END@ "
+          "markers in the section template");
+    }
+    const std::size_t next_b = out.find(kBegin, b + kBegin.size());
+    if (next_b != std::string::npos && next_b < e) {
+      throw std::invalid_argument(
+          "qmcpackc: nested @RGPOT_WARMUP_BEGIN@ marker in the section "
+          "template");
+    }
+    if (keep_warmup) {
+      out.erase(e, kEnd.size());
+      out.erase(b, kBegin.size());
+      cursor = e - kBegin.size();
+    } else {
+      out.erase(b, (e + kEnd.size()) - b);
+      cursor = b;
+    }
+  }
+  if (!holdsQmcSection(out)) {
+    throw std::invalid_argument(
+        "qmcpackc: stripping the warmup block leaves no <qmc> element in the "
+        "section template");
+  }
+  return out;
 }
 
 std::string composeInput(const std::string &system_deck,

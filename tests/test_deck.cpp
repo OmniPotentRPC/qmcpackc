@@ -257,6 +257,36 @@ void testUnits() {
                  "could not be read"));
 }
 
+// Warmup blocks run on fresh starts and are stripped on walker continuation.
+void testWarmupStrip() {
+  const std::string tmpl =
+      "<!-- @RGPOT_WARMUP_BEGIN@ -->\n"
+      "<qmc method=\"vmc\" move=\"pbyp\"><parameter name=\"blocks\">10</parameter></qmc>\n"
+      "<!-- @RGPOT_WARMUP_END@ -->\n"
+      "<qmc method=\"@RGPOT_METHOD@\" move=\"pbyp\"><parameter name=\"blocks\">@RGPOT_BLOCKS@</parameter></qmc>\n";
+  qmc::SectionValues values;
+  values.method = "dmc";
+  values.blocks = 40;
+  const std::string rendered = qmc::renderSection(tmpl, values);
+  const std::string fresh = qmc::resolveWarmupSection(rendered, true);
+  CHECK(contains(fresh, "method=\"vmc\""));
+  CHECK(contains(fresh, "method=\"dmc\""));
+  CHECK(!contains(fresh, "@RGPOT_WARMUP"));
+  const std::string cont = qmc::resolveWarmupSection(rendered, false);
+  CHECK(!contains(cont, "method=\"vmc\""));
+  CHECK(contains(cont, "method=\"dmc\""));
+  CHECK(!contains(cont, "@RGPOT_WARMUP"));
+
+  CHECK_THROWS(
+      std::invalid_argument,
+      qmc::resolveWarmupSection("<!-- @RGPOT_WARMUP_BEGIN@ --><qmc/>", false),
+      "mismatched @RGPOT_WARMUP_BEGIN@");
+  CHECK_THROWS(
+      std::invalid_argument,
+      qmc::resolveWarmupSection("<!-- @RGPOT_WARMUP_BEGIN@ --><qmc/><!-- @RGPOT_WARMUP_END@ -->", false),
+      "leaves no <qmc> element");
+}
+
 } // namespace
 
 int main() {
@@ -265,5 +295,6 @@ int main() {
   testSection();
   testCompose();
   testUnits();
+  testWarmupStrip();
   return testing::finish("deck");
 }

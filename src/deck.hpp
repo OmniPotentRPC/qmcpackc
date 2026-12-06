@@ -57,9 +57,21 @@ std::string renderSystem(const std::string &system_template,
 
 /// One sampling section. The template must hold a `<qmc>` element. Throws
 /// std::invalid_argument for a template without one, for a token whose
-/// value is not set and for an unknown `@RGPOT_...@` token.
+/// value is not set, for mismatched warmup markers and for an unknown
+/// `@RGPOT_...@` token.
 std::string renderSection(const std::string &section_template,
                           const SectionValues &values);
+
+/// Resolve optional `<!-- @RGPOT_WARMUP_BEGIN@ -->` ...
+/// `<!-- @RGPOT_WARMUP_END@ -->` markers inside a rendered section XML.
+/// When @p keep_warmup is true (fresh walker start), the comment delimiters
+/// are removed and the enclosed warmup `<qmc>` block is kept; when false
+/// (continued walker checkpoint), the enclosed warmup block is stripped so
+/// continued walkers enter the production `<qmc>` section directly. Throws
+/// std::invalid_argument on unmatched or inverted markers or if stripping
+/// leaves no `<qmc>` element.
+std::string resolveWarmupSection(const std::string &section_xml,
+                                 bool keep_warmup);
 
 /// A complete input: @p section_xml placed before the closing
 /// `</simulation>` of @p system_deck. Throws std::invalid_argument when the

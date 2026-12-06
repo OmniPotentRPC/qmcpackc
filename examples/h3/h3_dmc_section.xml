@@ -1,0 +1,16 @@
+<!-- @RGPOT_WARMUP_BEGIN@ -->
+<qmc method="vmc" move="pbyp">
+  <parameter name="total_walkers">@RGPOT_WALKERS@</parameter>
+  <parameter name="blocks">20</parameter>
+  <parameter name="steps">15</parameter>
+  <parameter name="warmupsteps">30</parameter>
+  <parameter name="timestep">0.4</parameter>
+</qmc>
+<!-- @RGPOT_WARMUP_END@ -->
+<qmc method="@RGPOT_METHOD@" move="pbyp">
+  <parameter name="total_walkers">@RGPOT_WALKERS@</parameter>
+  <parameter name="blocks">@RGPOT_BLOCKS@</parameter>
+  <parameter name="steps">@RGPOT_STEPS@</parameter>
+  <parameter name="warmupsteps">40</parameter>
+  <parameter name="timestep">@RGPOT_TIMESTEP@</parameter>
+</qmc>

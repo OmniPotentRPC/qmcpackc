@@ -166,7 +166,9 @@ public:
 
     // Walkers the previous section checkpointed are read back through
     // QMCPACK's mcwalkerset element, under a fixed name in this directory.
-    std::string section = qmc_section_xml;
+    // On continued runs, any enclosed warmup <qmc> block is stripped so the
+    // continued walker distribution enters the production <qmc> directly.
+    std::string section;
     bool continued = false;
     if (!walkers_config_.empty()) {
       const std::string root = kWalkerRoot;
@@ -180,8 +182,11 @@ public:
                        dir.string() + ": " + ec.message());
       }
       section = "<mcwalkerset fileroot=\"" + root +
-                "\" version=\"0 6\" collected=\"yes\"/>\n" + qmc_section_xml;
+                "\" version=\"0 6\" collected=\"yes\"/>\n" +
+                resolveWarmupSection(qmc_section_xml, false);
       continued = true;
+    } else {
+      section = resolveWarmupSection(qmc_section_xml, true);
     }
 
     // A section that starts new walkers in a new process would repeat the

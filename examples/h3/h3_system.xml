@@ -1,0 +1,70 @@
+<?xml version="1.0"?>
+<simulation>
+  <project id="H3" series="0">
+    <parameter name="driver_version">batched</parameter>
+  </project>
+  <random seed="42"/>
+  <qmcsystem>
+    <simulationcell>
+      <parameter name="bconds">n n n</parameter>
+    </simulationcell>
+    <particleset name="ion0" size="@RGPOT_NATOMS@">
+      <group name="H">
+        <parameter name="charge">1</parameter>
+        <parameter name="valence">1</parameter>
+        <parameter name="atomicnumber">1</parameter>
+      </group>
+      <attrib name="position" datatype="posArray">
+@RGPOT_POSITIONS@
+      </attrib>
+      <attrib name="ionid" datatype="stringArray">@RGPOT_IONIDS@</attrib>
+    </particleset>
+    <particleset name="e" random="yes" randomsrc="ion0">
+      <group name="u" size="2">
+        <parameter name="charge">-1</parameter>
+      </group>
+      <group name="d" size="1">
+        <parameter name="charge">-1</parameter>
+      </group>
+    </particleset>
+    <wavefunction name="psi0" target="e">
+      <sposet_collection type="MolecularOrbital" name="LCAOBSet" source="ion0" transform="yes" cuspCorrection="no" href="@RGPOT_ORBITAL_FILE@">
+        <basisset source="ion0" transform="yes"/>
+        <sposet basisset="LCAOBSet" name="spo-up" size="2">
+          <occupation mode="ground"/>
+          <coefficient size="69" spindataset="0"/>
+        </sposet>
+        <sposet basisset="LCAOBSet" name="spo-dn" size="1">
+          <occupation mode="ground"/>
+          <coefficient size="69" spindataset="1"/>
+        </sposet>
+      </sposet_collection>
+      <determinantset>
+        <slaterdeterminant>
+          <determinant id="updet" group="u" sposet="spo-up" size="2"/>
+          <determinant id="downdet" group="d" sposet="spo-dn" size="1"/>
+        </slaterdeterminant>
+      </determinantset>
+      <jastrow name="J2" type="Two-Body" function="Bspline" print="no">
+        <correlation speciesA="u" speciesB="u" size="8" rcut="6.0">
+          <coefficients id="uu" type="Array"> 0.25 0.18 0.12 0.08 0.05 0.025 0.01 0.003 </coefficients>
+        </correlation>
+        <correlation speciesA="u" speciesB="d" size="8" rcut="6.0">
+          <coefficients id="ud" type="Array"> 0.45 0.32 0.21 0.13 0.08 0.04 0.018 0.006 </coefficients>
+        </correlation>
+      </jastrow>
+      <jastrow name="J1" type="One-Body" function="Bspline" source="ion0" print="no">
+        <correlation elementType="H" size="8" rcut="6.0">
+          <coefficients id="eH" type="Array"> 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 </coefficients>
+        </correlation>
+      </jastrow>
+    </wavefunction>
+    <hamiltonian name="h0" type="generic" target="e">
+      <pairpot name="ElecElec" type="coulomb" source="e" target="e"/>
+      <pairpot name="IonIon" type="coulomb" source="ion0" target="ion0"/>
+      <pairpot name="PseudoPot" type="pseudo" source="ion0" wavefunction="psi0" format="xml">
+        <pseudo elementType="H" href="H.BFD.xml"/>
+      </pairpot>
+    </hamiltonian>
+  </qmcsystem>
+</simulation>
