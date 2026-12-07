@@ -1,0 +1,46 @@
+#+TITLE: Call libqmcpackc.so from Python
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:t
+
+~python/qmcpackc_bridge.py~ wraps the Cap'n Proto C ABI of ~libqmcpackc.so~
+through ~ctypes~ and ~pycapnp~ with zero text-file scraping in the host.
+
+* Opening a session
+#+begin_src python
+from pathlib import Path
+from qmcpackc_bridge import QmcpackCSession
+
+session = QmcpackCSession(
+    lib_path=Path("build/libqmcpackc.so"),
+    schema_dir=Path("schema"),
+    system_template=Path("examples/h3/h3_system.xml"),
+    section_template=Path("examples/h3/h3_dmc_section.xml"),
+    orbital_file_template="/abs/path/h3_orbs_{key}.h5".replace("{key}", "@RGPOT_ORBITAL_KEY@"),
+    command=["mpirun", "-np", "16", "qmcpack", "@RGPOT_INPUT@"],
+    method="dmc",
+    walkers=1024,
+    timestep=0.01,
+    blocks=80,
+    steps=40,
+    target_energy_uncertainty=0.001,  # Ha
+    max_blocks=400,
+)
+#+end_src
+
+Calling ~session.evaluate(positions_bohr, atomic_numbers, orbital_key=0)~
+encodes a Cap'n Proto ~ForceInput~ message, invokes
+~qmcpackc_session_calculate_result()~, and returns a frozen ~QmcEstimate~
+containing the pooled ~energy~, Flyvbjerg–Petersen ~uncertainty~,
+~effective_samples~, ~blocks~, ~sections~, and ~plateau~ flag.
+
+* Example: All-electron aug-cc-pVTZ H + H2 DMC surface
+Running 17 collinear H + H2 geometries through ~QmcpackCSession~ with
+~examples/h3/~ templates and fitting a heteroscedastic Gaussian-process
+surrogate yields a barrier height of 10.08 kcal/mol (compared with
+9.77 kcal/mol at UCCSD(T)/aug-cc-pVTZ and 5.66 kcal/mol at UPBE0/aug-cc-pVTZ),
+with saddle-point DMC standard error 0.82 mHa (0.52 kcal/mol) and LOO
+normalized residual RMS \(z = 1.30\).
+
+#+CAPTION: Collinear H + H2 minimum-energy barrier profile comparing heteroscedastic GP regression on all-electron aug-cc-pVTZ QMCPACK DMC energies collected via libqmcpackc.so against UCCSD(T) and UPBE0 references.
+[[file:../../figures/h3_dmc_gpridge.png]]
+
+See ~examples/h3/README.md~ for template details and orbital preparation.

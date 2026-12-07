@@ -1,0 +1,48 @@
+#+TITLE: Warmup-stripped DMC walker continuation
+#+OPTIONS: toc:nil todo:nil num:nil author:nil title:t
+
+Diffusion Monte Carlo (DMC) sections require an initial walker population
+drawn from a short variational Monte Carlo (VMC) run on the first section
+of a new geometry, whereas every subsequent pooling section on the same
+geometry resumes the equilibrated walkers directly from QMCPACK's
+~<mcwalkerset>~ checkpoint file.
+
+* Marking a warmup block
+Wrap the initial VMC section in your section template between the literal
+XML comment delimiters ~<!-- @RGPOT_WARMUP_BEGIN@ -->~ and
+~<!-- @RGPOT_WARMUP_END@ -->~:
+
+#+begin_src xml
+<!-- @RGPOT_WARMUP_BEGIN@ -->
+<qmc method="vmc" move="pbyp">
+  <parameter name="total_walkers">@RGPOT_WALKERS@</parameter>
+  <parameter name="blocks">20</parameter>
+  <parameter name="steps">15</parameter>
+  <parameter name="warmupsteps">30</parameter>
+  <parameter name="timestep">0.4</parameter>
+</qmc>
+<!-- @RGPOT_WARMUP_END@ -->
+<qmc method="@RGPOT_METHOD@" move="pbyp">
+  <parameter name="total_walkers">@RGPOT_WALKERS@</parameter>
+  <parameter name="blocks">@RGPOT_BLOCKS@</parameter>
+  <parameter name="steps">@RGPOT_STEPS@</parameter>
+  <parameter name="warmupsteps">40</parameter>
+  <parameter name="timestep">@RGPOT_TIMESTEP@</parameter>
+</qmc>
+#+end_src
+
+* Runtime behavior
+~resolveWarmupSection()~ in ~src/deck.cpp~ enforces three invariants:
+
+1. *Fresh section (no checkpoint)*: the marker comments are removed and the
+   enclosed VMC warmup runs immediately before the production DMC section.
+2. *Continuation section (with ~<mcwalkerset>~)*: the entire warmup block
+   between the two markers is stripped so QMCPACK resumes DMC walkers without
+   resetting the population back to a VMC distribution, and no additional
+   equilibration blocks are discarded from the pooled series.
+3. *Malformed markers*: an unmatched begin or end marker, or reversed marker
+   order, fails deck validation immediately with a descriptive error rather
+   than emitting truncated XML.
+
+The unit tests in ~tests/test_deck.cpp~ pin all three cases. See
+~examples/h3/h3_dmc_section.xml~ for a complete all-electron DMC template.

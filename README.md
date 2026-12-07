@@ -13,7 +13,12 @@ variational or diffusion Monte Carlo and gets back the energy, one standard
 error and the effective sample count. It returns no forces: every
 `PotentialResult` has `forcesValid = false` and an empty `forces`.
 
-The documentation is in [docs/orgmode](docs/orgmode/index.org).
+The documentation is in [docs/orgmode](docs/orgmode/index.org). For
+warmup-stripped DMC continuation see
+[docs/orgmode/howto/warmup-continuation.org](docs/orgmode/howto/warmup-continuation.org),
+and for the zero-copy Python ctypes bridge (`python/qmcpackc_bridge.py`) and
+all-electron H + H2 DMC walkthrough (`examples/h3/`) see
+[docs/orgmode/howto/python-bridge.org](docs/orgmode/howto/python-bridge.org).
 
 ## The two arms
 

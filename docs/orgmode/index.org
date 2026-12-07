@@ -35,6 +35,8 @@ not.
 | Build and install the library | [[file:howto/install.org][Install]] |
 | Run a C host on either arm | [[file:howto/session-example.org][Run the helium session example]] |
 | Write the two deck templates | [[file:howto/write-templates.org][Write the templates]] |
+| Strip VMC warmup on DMC walker continuation | [[file:howto/warmup-continuation.org][Warmup-stripped continuation]] |
+| Call ~libqmcpackc.so~ from Python | [[file:howto/python-bridge.org][Python ctypes bridge]] |
 | Link QMCPACK into the process | [[file:howto/embedded-arm.org][Build the embedded arm]] |
 | Read a failure | [[file:howto/troubleshooting.org][Troubleshooting]] |
 | Know what the error bar means | [[file:explanation/statistics.org][Statistics]] |
