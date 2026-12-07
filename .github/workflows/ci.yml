@@ -9,6 +9,9 @@ on:
 env:
   MESON_VERSION: "1.9.1"
 
+permissions:
+  contents: read
+
 jobs:
   build-test:
     runs-on: ubuntu-24.04
@@ -22,7 +25,7 @@ jobs:
             setup: "-Dwith_qmcpack=true -Dqmcpack_embed_fake=true"
     name: build-test (${{ matrix.name }})
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install build tools
         run: |
           sudo apt-get update
@@ -55,7 +58,7 @@ jobs:
       ASAN_OPTIONS: detect_leaks=1:abort_on_error=1
       UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install build tools
         run: |
           sudo apt-get update
