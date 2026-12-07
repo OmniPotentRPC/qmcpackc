@@ -1,0 +1,32 @@
+# qmcpackc
+
+> QMCPACK C ABI energy oracle for OmniPotentRPC (`libqmcpackc.so`).
+
+`qmcpackc` wraps [QMCPACK](https://qmcpack.org) behind the OmniPotentRPC C ABI so hosts (`rgpot`, Gaussian-process surrogates, saddle searches) can request variational or diffusion Monte Carlo energies with statistical standard error and effective sample counts (`energy`, `energyUncertainty`, `energySamples`, `forcesValid = false`).
+
+## Arms
+
+- **Process arm** (`QmcpackParams.command` non-empty): launches `qmcpack` per section with checkpoint-backed walker continuation.
+- **Embedded arm** (`QmcpackParams.command` empty, built with `-Dwith_qmcpack=true` against `libqmcpackc_embed.so`): keeps wavefunction and walkers in memory between calls.
+
+## Documentation
+
+- [Overview](docs/orgmode/index.org): scope, Cap'n Proto messages, and cumulative sampling semantics
+- [First energy tutorial](docs/orgmode/tutorials/first-energy.org): end-to-end energy + standard error walkthrough
+- [Install guide](docs/orgmode/howto/install.org): Meson/Pixi build and pkg-config install contract
+- [Session example](docs/orgmode/howto/session-example.org): C host on process and embedded arms
+- [Deck templates](docs/orgmode/howto/write-templates.org): authoring system and sampling templates
+- [Warmup continuation](docs/orgmode/howto/warmup-continuation.org): stripping VMC warmup on DMC walker continuation
+- [Python ctypes bridge](docs/orgmode/howto/python-bridge.org): calling `libqmcpackc.so` from Python (`python/qmcpackc_bridge.py`)
+- [Embedded arm](docs/orgmode/howto/embedded-arm.org): linking QMCPACK into the host process
+- [Architecture](docs/orgmode/explanation/architecture.org): unified `src/runner.hpp` seam across both arms
+- [Statistics](docs/orgmode/explanation/statistics.org): Flyvbjerg-Petersen blocking and White equilibration
+- [C ABI reference](docs/orgmode/reference/c-abi.org): exported C symbols and lifecycle
+- [QmcpackParams reference](docs/orgmode/reference/qmcpackparams.org): schema fields and template tokens
+- [Environment reference](docs/orgmode/reference/environment.org): environment variables and run files
+- [Changelog](docs/orgmode/changelog.org): release history (`v0.2.1`)
+
+## Links
+
+- Repository: https://github.com/OmniPotentRPC/qmcpackc
+- Full text for LLMs: [llms-full.txt](llms-full.txt)

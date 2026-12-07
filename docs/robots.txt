@@ -1,0 +1,5 @@
+# Robots and AI-crawler signals for qmcpackc
+# Markdown index: https://github.com/OmniPotentRPC/qmcpackc/blob/main/llms.txt
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Allow: /
