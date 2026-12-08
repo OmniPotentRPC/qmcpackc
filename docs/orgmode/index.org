@@ -56,3 +56,43 @@ Cite QMCPACK as its own documentation asks.
 MIT for this wrapper.
 QMCPACK is distributed under the University of Illinois/NCSA Open Source
 License and is not part of this repository.
+
+#+begin_export rst
+.. toctree::
+   :maxdepth: 2
+   :hidden:
+   :caption: Tutorials
+
+   tutorials/first-energy
+
+.. toctree::
+   :maxdepth: 2
+   :hidden:
+   :caption: How-To Guides
+
+   howto/install
+   howto/session-example
+   howto/write-templates
+   howto/warmup-continuation
+   howto/python-bridge
+   howto/embedded-arm
+   howto/troubleshooting
+
+.. toctree::
+   :maxdepth: 2
+   :hidden:
+   :caption: Explanation
+
+   explanation/architecture
+   explanation/statistics
+
+.. toctree::
+   :maxdepth: 2
+   :hidden:
+   :caption: Reference
+
+   reference/c-abi
+   reference/qmcpackparams
+   reference/environment
+   changelog
+#+end_export
