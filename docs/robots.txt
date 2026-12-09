@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+
+Sitemap: https://omnipotentrpc.github.io/qmcpackc/sitemap.xml
+
+# Machine-readable documentation indices:
+#   https://omnipotentrpc.github.io/qmcpackc/llms.txt
+#   https://omnipotentrpc.github.io/qmcpackc/llms-full.txt

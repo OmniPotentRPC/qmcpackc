@@ -1,0 +1,32 @@
+# qmcpackc
+
+> QMCPACK C ABI energy oracle for OmniPotentRPC (`libqmcpackc.so`).
+
+- Repository: https://github.com/OmniPotentRPC/qmcpackc
+- Documentation: https://omnipotentrpc.github.io/qmcpackc/
+- Full single-file corpus: https://omnipotentrpc.github.io/qmcpackc/llms-full.txt
+- Sitemap: https://omnipotentrpc.github.io/qmcpackc/sitemap.xml
+- License: MIT
+
+## Arms
+
+- **Process arm** (`QmcpackParams.command` non-empty): launches `qmcpack` per section with checkpoint-backed walker continuation.
+- **Embedded arm** (`QmcpackParams.command` empty, built with `-Dwith_qmcpack=true` against `libqmcpackc_embed.so`): keeps wavefunction and walkers in memory between calls.
+
+## Documentation pages
+
+- [Overview](docs/orgmode/index.org)
+- [First energy tutorial](docs/orgmode/tutorials/first-energy.org)
+- [Install guide](docs/orgmode/howto/install.org)
+- [Session example](docs/orgmode/howto/session-example.org)
+- [Deck templates](docs/orgmode/howto/write-templates.org)
+- [Warmup continuation](docs/orgmode/howto/warmup-continuation.org)
+- [Python ctypes bridge](docs/orgmode/howto/python-bridge.org)
+- [Embedded arm](docs/orgmode/howto/embedded-arm.org)
+- [Troubleshooting](docs/orgmode/howto/troubleshooting.org)
+- [Architecture](docs/orgmode/explanation/architecture.org)
+- [Statistics](docs/orgmode/explanation/statistics.org)
+- [C ABI reference](docs/orgmode/reference/c-abi.org)
+- [QmcpackParams reference](docs/orgmode/reference/qmcpackparams.org)
+- [Environment reference](docs/orgmode/reference/environment.org)
+- [Changelog](docs/orgmode/changelog.org)
