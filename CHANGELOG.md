@@ -6,6 +6,12 @@ with [towncrier](https://towncrier.readthedocs.io/) from the fragments in
 
 <!-- towncrier release notes start -->
 
+## [0.2.2] - 2026-12-08
+
+### Documentation
+
+- Migrated documentation to Org-mode Sphinx and added `robots.txt` and `llms.txt` SEO assets.
+- SHA-pinned GitHub Actions workflows and added workflow pin checks.
 ## [0.2.1] - 2026-12-06
 
 ### Documentation

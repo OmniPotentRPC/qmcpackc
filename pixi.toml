@@ -4,7 +4,7 @@ channels = ["conda-forge"]
 description = "C ABI for running QMCPACK as an rgpot energy engine (energy with an error bar, no forces)."
 name = "qmcpackc"
 platforms = ["linux-64", "osx-64", "osx-arm64"]
-version = "0.1.0"
+version = "0.2.2"
 
 [dependencies]
 compilers = ">=1.8.0,<2"

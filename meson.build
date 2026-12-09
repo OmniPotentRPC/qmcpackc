@@ -1,7 +1,7 @@
 project(
   'qmcpackc',
   ['c', 'cpp'],
-  version: '0.2.1',
+  version: '0.2.2',
   license: 'MIT',
   meson_version: '>=1.3.0',
   default_options: ['warning_level=2', 'c_std=c11', 'cpp_std=c++17'],
