@@ -6,6 +6,12 @@ with [towncrier](https://towncrier.readthedocs.io/) from the fragments in
 
 <!-- towncrier release notes start -->
 
+## [0.2.3] - 2026-12-17
+
+### Build System
+
+- Pinned the Cap'n Proto schema wrap to `rgconf` v0.4.0.
+
 ## [0.2.2] - 2026-12-08
 
 ### Documentation
