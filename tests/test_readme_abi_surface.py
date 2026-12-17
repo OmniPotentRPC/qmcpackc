@@ -101,7 +101,7 @@ class ReadmeAbiSurfaceTest(unittest.TestCase):
             "forcesValid",
             "energyUncertainty",
             "energySamples",
-            "5c8618d",
+            "35b72927f5ffda8fdc90ad38f48e8eed983a2675",
             "rgconf",
             "embed/README.md",
             "docs/orgmode",

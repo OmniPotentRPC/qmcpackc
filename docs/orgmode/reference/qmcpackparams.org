@@ -2,8 +2,8 @@
 #+OPTIONS: toc:nil todo:nil num:nil author:nil title:t
 
 ~QmcpackParams~ is the ~qmcpack~ arm (~@32~) of ~PotentialConfig~ in
-~schema/potential.capnp~, vendored from rgconf commit
-~5c8618d8597a52028ca74ca3610b772455284111~.
+~schema/potential.capnp~, vendored from rgconf v0.4.0 commit
+~35b72927f5ffda8fdc90ad38f48e8eed983a2675~.
 
 * Fields
 

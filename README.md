@@ -157,14 +157,13 @@ the caller prepares one orbital file per key.
 
 The schema is vendored in `schema/potential.capnp` and
 `schema/common.capnp` and compiled with the vendored c-capnproto. It is
-pinned to **rgconf** commit `5c8618d`
-(`5c8618d8597a52028ca74ca3610b772455284111`, branch
-`feat/qmc-noisy-oracle`) through `subprojects/rgconf-schema.wrap`: protocol
-minor 5 adds `PotentialResult.energyUncertainty`, `energySamples` and
-`forcesValid`, `Capabilities.energyStochastic`, and `QmcpackParams`. The
-`schema-sync-*` tests check the vendored files byte for byte against that
-commit when it can be fetched (`-Dschema_sync=auto`, the default;
-`disabled` skips the fetch).
+pinned to **rgconf** v0.4.0 commit `35b72927f5ffda8fdc90ad38f48e8eed983a2675` through
+`subprojects/rgconf-schema.wrap`. The schema carries
+`PotentialResult.energyUncertainty`, `energySamples` and `forcesValid`,
+`Capabilities.energyStochastic`, and `QmcpackParams`. The `schema-sync-*`
+tests check the vendored files byte for byte against that commit when it
+can be fetched (`-Dschema_sync=auto`, the default; `disabled` skips the
+fetch).
 
 The vendored code generator differs from the copy in orcac in one line: a
 `Bool` field reads as the wire bit XOR its schema default at every bit

@@ -61,7 +61,7 @@ class MesonInstallContractTest(unittest.TestCase):
         self.assertTrue((ROOT / "schema" / "potential.capnp").is_file())
         self.assertTrue((ROOT / "schema" / "common.capnp").is_file())
         wrap = WRAP.read_text(encoding="utf-8")
-        self.assertIn("5c8618d8597a52028ca74ca3610b772455284111", wrap)
+        self.assertIn("35b72927f5ffda8fdc90ad38f48e8eed983a2675", wrap)
         self.assertIn("OmniPotentRPC/rgconf", wrap)
         schema = (ROOT / "schema" / "potential.capnp").read_text(encoding="utf-8")
         self.assertIn("struct QmcpackParams", schema)
