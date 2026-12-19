@@ -3,7 +3,7 @@ project(
   ['c', 'cpp'],
   version: '0.2.3',
   license: 'MIT',
-  meson_version: '>=1.3.0',
+  meson_version: '>=1.4.0',
   default_options: ['warning_level=2', 'c_std=c11', 'cpp_std=c++17'],
 )
 
@@ -112,7 +112,7 @@ qmcpackc_core = static_library(
 qmcpackc_core_dep = declare_dependency(
   link_with: qmcpackc_core,
   include_directories: [inc, src_inc],
-  dependencies: [threads_dep, embed_deps],
+  dependencies: [schema_capnp_dep, math_dep, threads_dep, embed_deps],
 )
 
 # Export the qmcpackc_ ABI only, not the statically linked capnp runtime.

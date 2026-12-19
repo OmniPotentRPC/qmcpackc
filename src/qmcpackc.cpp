@@ -50,7 +50,7 @@ QmcpackCResult failure(QmcpackCSession *session,
     } catch (...) {
     }
   }
-  QmcpackCResult result;
+  QmcpackCResult result{};
   result.ok = 0;
   result.energy_h = 0.0;
   const std::size_t n = std::min(what.size(), sizeof(result.message) - 1);
@@ -63,7 +63,7 @@ QmcpackCResult failure(QmcpackCSession *session, const char *what) noexcept {
   try {
     return failure(session, std::string(what));
   } catch (...) {
-    QmcpackCResult result;
+    QmcpackCResult result{};
     result.ok = 0;
     result.energy_h = 0.0;
     std::strcpy(result.message, "qmcpackc: out of memory");
@@ -311,7 +311,7 @@ QmcpackCResult qmcpackc_session_calculate_result(
     *potential_result_capnp_size_bytes = static_cast<size_t>(written);
     session->last_error.clear();
     setError("");
-    QmcpackCResult result;
+    QmcpackCResult result{};
     result.ok = 1;
     result.energy_h = step_result.energy_hartree;
     result.message[0] = '\0';

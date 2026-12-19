@@ -12,17 +12,36 @@ static char* slurp(const char* path)
   FILE* f = fopen(path, "rb");
   if (!f)
     return NULL;
-  fseek(f, 0, SEEK_END);
-  long n = ftell(f);
-  fseek(f, 0, SEEK_SET);
-  char* buf = malloc((size_t)n + 1);
-  if (buf && fread(buf, 1, (size_t)n, f) != (size_t)n)
+  if (fseek(f, 0, SEEK_END) != 0)
+  {
+    fclose(f);
+    return NULL;
+  }
+  const long n = ftell(f);
+  if (n < 0 || fseek(f, 0, SEEK_SET) != 0)
+  {
+    fclose(f);
+    return NULL;
+  }
+  const size_t bytes = (size_t)n;
+  if (bytes + 1 < bytes)
+  {
+    fclose(f);
+    return NULL;
+  }
+  char* buf = malloc(bytes + 1);
+  if (!buf)
+  {
+    fclose(f);
+    return NULL;
+  }
+  if (fread(buf, 1, bytes, f) != bytes)
   {
     free(buf);
-    buf = NULL;
+    fclose(f);
+    return NULL;
   }
-  if (buf)
-    buf[n] = '\0';
+  buf[bytes] = '\0';
   fclose(f);
   return buf;
 }

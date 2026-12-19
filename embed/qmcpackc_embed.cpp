@@ -32,6 +32,9 @@ using namespace qmcplusplus;
 
 bool started          = false;
 bool mpi_started_here = false;
+bool controller_owned   = false;
+bool mpi_finalized_here = false;
+bool devices_ready      = false;
 int sections_run      = -1;
 std::unique_ptr<QMCMain> qmc;
 
@@ -80,24 +83,38 @@ extern "C" int qmcpackc_embed_start(const char* log_path, char* err, size_t err_
 {
   if (started)
     return 0;
-  return guarded(err, err_len, [&] {
+  const int rc = guarded(err, err_len, [&] {
 #ifdef HAVE_MPI
+    if (mpi_finalized_here)
+      throw std::runtime_error(
+          "qmcpackc_embed_start cannot run after it finalized MPI");
     int initialized = 0;
     MPI_Initialized(&initialized);
     if (!initialized)
     {
       int provided = 0;
-      MPI_Init_thread(nullptr, nullptr, MPI_THREAD_FUNNELED, &provided);
+      const int mpi_rc =
+          MPI_Init_thread(nullptr, nullptr, MPI_THREAD_FUNNELED, &provided);
+      if (mpi_rc != MPI_SUCCESS)
+        throw std::runtime_error("MPI_Init_thread failed");
       mpi_started_here = true;
     }
     // Communicate owns its communicator: hand it a duplicate of the world.
     boost::mpi3::communicator world(boost::mpi3::environment::get_world_instance());
     OHMMS::Controller = std::make_unique<Communicate>(std::move(world));
+    controller_owned = true;
+#else
+    OHMMS::Controller = std::make_unique<Communicate>();
+    controller_owned = true;
 #endif
     CommandLineOptions options;
     setupQMCState(options, *OHMMS::Controller, qmc_common);
-    Communicate node_comm{OHMMS::Controller->createNodeComm()};
-    DeviceManager::initializeGlobalDeviceManager(node_comm.rank(), node_comm.size());
+    if (!devices_ready)
+    {
+      Communicate node_comm{OHMMS::Controller->createNodeComm()};
+      DeviceManager::initializeGlobalDeviceManager(node_comm.rank(), node_comm.size());
+      devices_ready = true;
+    }
     if (OHMMS::Controller->rank() != 0)
       outputManager.shutOff();
     else if (log_path && log_path[0] != '\0')
@@ -108,6 +125,12 @@ extern "C" int qmcpackc_embed_start(const char* log_path, char* err, size_t err_
     }
     started = true;
   });
+  if (rc != 0 && controller_owned)
+  {
+    OHMMS::Controller.reset();
+    controller_owned = false;
+  }
+  return rc;
 }
 
 extern "C" void qmcpackc_embed_close(void)
@@ -125,6 +148,8 @@ extern "C" int qmcpackc_embed_open(const char* system_deck_path, char* err, size
   }
   qmcpackc_embed_close();
   const int rc = guarded(err, err_len, [&] {
+    if (system_deck_path == nullptr)
+      throw std::runtime_error("system deck path is null");
     qmc = std::make_unique<QMCMain>(*OHMMS::Controller);
     if (!qmc->parse(system_deck_path))
       throw std::runtime_error(std::string("cannot parse ") + system_deck_path);
@@ -146,6 +171,8 @@ extern "C" int qmcpackc_embed_run_section(const char* qmc_xml, char* scalar_path
     return 1;
   }
   return guarded(err, err_len, [&] {
+    if (qmc_xml == nullptr)
+      throw std::runtime_error("the <qmc/> section is null");
     const std::string title = qmc->getTitle();
     const auto before       = scalar_files(title);
     Libxml2Document doc;
@@ -161,7 +188,12 @@ extern "C" int qmcpackc_embed_run_section(const char* qmc_xml, char* scalar_path
     if (written.empty())
       throw std::runtime_error("the section wrote no new scalar.dat for project " + title);
     if (scalar_path && scalar_path_len > 0)
-      std::snprintf(scalar_path, scalar_path_len, "%s", written.c_str());
+    {
+      const int nw =
+          std::snprintf(scalar_path, scalar_path_len, "%s", written.c_str());
+      if (nw < 0 || static_cast<size_t>(nw) >= scalar_path_len)
+        throw std::runtime_error("scalar path buffer is too small");
+    }
   });
 }
 
@@ -170,12 +202,18 @@ extern "C" int qmcpackc_embed_sections_run(void) { return sections_run; }
 extern "C" void qmcpackc_embed_stop(void)
 {
   qmcpackc_embed_close();
-  if (!started)
-    return;
-  OHMMS::Controller.reset();
+  if (controller_owned)
+  {
+    OHMMS::Controller.reset();
+    controller_owned = false;
+  }
 #ifdef HAVE_MPI
   if (mpi_started_here)
+  {
     MPI_Finalize();
+    mpi_started_here = false;
+    mpi_finalized_here = true;
+  }
 #endif
   started = false;
 }

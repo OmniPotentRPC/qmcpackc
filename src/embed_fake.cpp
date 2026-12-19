@@ -19,6 +19,10 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <locale.h>
+#if defined(__APPLE__) || defined(__FreeBSD__)
+#include <xlocale.h>
+#endif
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -65,6 +69,11 @@ int number_after(const std::string &text, const std::string &marker,
     return fallback;
   }
   return std::atoi(text.c_str() + at + marker.size());
+}
+
+locale_t cLocale() {
+  static const locale_t loc = ::newlocale(LC_NUMERIC_MASK, "C", nullptr);
+  return loc;
 }
 
 } // namespace
@@ -179,8 +188,12 @@ extern "C" int qmcpackc_embed_run_section(const char *qmc_xml,
     for (std::size_t i = 0; i < fields.size(); ++i) {
       if (static_cast<int>(i) == energy_column) {
         char number[64];
+        const locale_t loc = cLocale();
+        const locale_t prev = (loc != nullptr) ? ::uselocale(loc) : nullptr;
         std::snprintf(number, sizeof(number), "%.17g",
                       std::strtod(fields[i].c_str(), nullptr) + offset);
+        if (loc != nullptr)
+          ::uselocale(prev);
         out += number;
       } else {
         out += fields[i];
