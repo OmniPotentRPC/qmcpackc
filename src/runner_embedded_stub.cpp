@@ -10,7 +10,7 @@ namespace qmcpackc {
 
 std::unique_ptr<Runner> makeEmbeddedRunner() {
   throw std::runtime_error(
-      "qmcpackc: this build has no embedded QMCPACK (it is configured with "
+      "qmcpackc: this build has no embedded QMCPACK (configure it with "
       "-Dwith_qmcpack=true); set QmcpackParams.command to run the qmcpack "
       "executable instead");
 }

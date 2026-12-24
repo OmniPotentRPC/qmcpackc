@@ -161,9 +161,13 @@ std::size_t equilibrationLength(const std::vector<double> &energy) {
   }
   std::size_t best = 0;
   double best_value = 0.0;
-  for (std::size_t d = 0; d <= n / 2; ++d) {
+  const std::size_t max_d =
+      (n >= kMinBlocks) ? std::min(n / 2, n - kMinBlocks) : (n / 2);
+  for (std::size_t d = 0; d <= max_d; ++d) {
     const double kept = static_cast<double>(n - d);
-    const double scatter = sum_sq[d] - sum[d] * sum[d] / kept;
+    double scatter = sum_sq[d] - sum[d] * sum[d] / kept;
+    if (scatter < 0.0)
+      scatter = 0.0;
     const double value = scatter / (kept * kept);
     if (d == 0 || value < best_value) {
       best = d;
@@ -196,15 +200,21 @@ EnergyEstimate blockingEstimate(const ScalarSeries &series,
   estimate.blocks = x.size();
   double weight = 0.0;
   double sum = 0.0;
-  double sum_sq = 0.0;
   for (std::size_t i = 0; i < x.size(); ++i) {
     weight += w[i];
     sum += w[i] * x[i];
-    sum_sq += w[i] * series.energy_sq[discard + i];
   }
   estimate.mean = sum / weight;
-  estimate.local_energy_variance =
-      sum_sq / weight - estimate.mean * estimate.mean;
+  // Chan-Golub-LeVeque parallel within-block + between-block variance decomposition:
+  // Var(E_L) = (1/W) sum w_i * Var_i(E_L) + (1/W) sum w_i * (e_i - mean)^2 >= 0,
+  // avoiding catastrophic cancellation in sum_sq / weight - mean^2.
+  double var_num = 0.0;
+  for (std::size_t i = 0; i < x.size(); ++i) {
+    const double within = std::max(0.0, std::fma(-x[i], x[i], series.energy_sq[discard + i]));
+    const double delta = x[i] - estimate.mean;
+    var_num += w[i] * (within + delta * delta);
+  }
+  estimate.local_energy_variance = std::max(0.0, var_num / weight);
 
   while (x.size() >= 2) {
     estimate.levels.push_back(levelOf(x, w));

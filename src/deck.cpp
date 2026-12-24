@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <cerrno>
+#include <limits>
 #include <fstream>
 #include <iomanip>
 #include <locale>
@@ -212,8 +214,9 @@ std::optional<long long> seedValue(const std::string &text,
                                    const SeedSpan &span) {
   const std::string value = text.substr(span.begin, span.end - span.begin);
   char *end = nullptr;
+  errno = 0;
   const long long seed = std::strtoll(value.c_str(), &end, 10);
-  if (value.empty() || end == value.c_str()) {
+  if (value.empty() || end == value.c_str() || errno == ERANGE) {
     return std::nullopt;
   }
   while (*end != '\0' && isSpace(*end)) {
@@ -252,6 +255,12 @@ std::string withSeedOffset(const std::string &input, std::size_t offset) {
   const auto seed = seedValue(input, *span);
   if (!seed || *seed < 0) {
     return input;
+  }
+  if (offset > static_cast<std::size_t>(std::numeric_limits<long long>::max()) ||
+      *seed > std::numeric_limits<long long>::max() -
+                  static_cast<long long>(offset)) {
+    throw std::invalid_argument(
+        "qmcpackc: the random seed plus the section offset overflows");
   }
   std::string out = input;
   out.replace(span->begin, span->end - span->begin,

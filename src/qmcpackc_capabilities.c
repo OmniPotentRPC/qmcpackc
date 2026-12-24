@@ -4,6 +4,7 @@
 #include "potential.capnp.h"
 
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #ifndef QMCPACKC_SCHEMA_VERSION
@@ -90,15 +91,36 @@ int qmcpackc_capabilities_result(void *capabilities_capnp,
     return -1;
   }
 
-  uint8_t scratch[2048];
-  const int written = capn_write_mem(&arena, scratch, sizeof(scratch), 0);
-  capn_free(&arena);
-  if (written < 0)
+  size_t cap = 4096;
+  uint8_t *scratch = (uint8_t *)malloc(cap);
+  if (!scratch) {
+    capn_free(&arena);
     return -1;
+  }
+  int written = capn_write_mem(&arena, scratch, cap, 0);
+  if (written < 0) {
+    cap = 1024u * 1024u;
+    uint8_t *grown = (uint8_t *)realloc(scratch, cap);
+    if (!grown) {
+      free(scratch);
+      capn_free(&arena);
+      return -1;
+    }
+    scratch = grown;
+    written = capn_write_mem(&arena, scratch, cap, 0);
+  }
+  capn_free(&arena);
+  if (written < 0) {
+    free(scratch);
+    return -1;
+  }
   *capabilities_capnp_size_bytes = (size_t)written;
   if (!capabilities_capnp ||
-      capabilities_capnp_capacity_bytes < (size_t)written)
+      capabilities_capnp_capacity_bytes < (size_t)written) {
+    free(scratch);
     return -1;
+  }
   memcpy(capabilities_capnp, scratch, (size_t)written);
+  free(scratch);
   return 0;
 }
