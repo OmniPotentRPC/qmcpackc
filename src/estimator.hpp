@@ -42,7 +42,8 @@ struct EnergyEstimate {
   double standard_error = 0.0; ///< Plateau value of the blocking estimate.
   /// Standard error with every block taken as independent (level 0).
   double naive_standard_error = 0.0;
-  /// Weighted mean of LocalEnergy_sq minus mean squared.
+  /// Weighted mean of LocalEnergy_sq minus mean squared, formed from the
+  /// variance within the blocks and the scatter of their means. Never negative.
   double local_energy_variance = 0.0;
   /// Blocks kept times (naive_standard_error / standard_error)^2, at least 1.
   std::uint64_t effective_samples = 0;

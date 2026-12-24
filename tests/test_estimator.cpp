@@ -171,6 +171,35 @@ void testWeights() {
   CHECK_REL(same.standard_error, estimate.standard_error, 1e-12);
 }
 
+// The variance of the local energy keeps its digits far from zero energy.
+void testVariance() {
+  // Block means 2^20 + a / 8 with a = 0, 1, 3 in turn and the variance 1 / 4
+  // within every block. All squares are exact in a double. The means scatter
+  // by 7 / 288. The difference of <E^2> and <E>^2, both near 2^40, has an
+  // error of 1e-4.
+  qmc::ScalarSeries series;
+  for (int i = 0; i < 16; ++i) {
+    for (const double a : {0.0, 1.0, 3.0}) {
+      const double e = 1048576.0 + a / 8.0;
+      series.energy.push_back(e);
+      series.energy_sq.push_back(e * e + 0.25);
+      series.weight.push_back(1.0);
+    }
+  }
+  CHECK_REL(qmc::blockingEstimate(series, 0).local_energy_variance,
+            0.25 + 7.0 / 288.0, 1e-12);
+
+  // Rounding in the file may leave <E^2> of a block below the square of its
+  // mean. Such a block has no variance of its own.
+  qmc::ScalarSeries rounded = series;
+  for (std::size_t i = 0; i < rounded.energy.size(); ++i) {
+    const double e = rounded.energy[i];
+    rounded.energy_sq[i] = std::nextafter(e * e, 0.0);
+  }
+  CHECK_REL(qmc::blockingEstimate(rounded, 0).local_energy_variance,
+            7.0 / 288.0, 1e-12);
+}
+
 // A series that is still drifting reports no plateau.
 void testDrift() {
   // A ramp: every level of blocking raises the estimate by sqrt(2), so the
@@ -383,6 +412,7 @@ int main(int argc, char **argv) {
   testAr1();
   testUncorrelated();
   testWeights();
+  testVariance();
   testDrift();
   testRefusals();
   testEquilibration();

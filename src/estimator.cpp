@@ -203,12 +203,13 @@ EnergyEstimate blockingEstimate(const ScalarSeries &series,
     sum += w[i] * x[i];
   }
   estimate.mean = sum / weight;
-  // Chan-Golub-LeVeque parallel within-block + between-block variance decomposition:
-  // Var(E_L) = (1/W) sum w_i * Var_i(E_L) + (1/W) sum w_i * (e_i - mean)^2 >= 0,
-  // avoiding catastrophic cancellation in sum_sq / weight - mean^2.
+  // The variance of the local energy is the part within the blocks plus the
+  // part between them. Both are sums of squares, so nothing cancels, unlike in
+  // sum_sq / weight - mean^2.
   double var_num = 0.0;
   for (std::size_t i = 0; i < x.size(); ++i) {
-    const double within = std::max(0.0, std::fma(-x[i], x[i], series.energy_sq[discard + i]));
+    const double within =
+        std::max(0.0, std::fma(-x[i], x[i], series.energy_sq[discard + i]));
     const double delta = x[i] - estimate.mean;
     var_num += w[i] * (within + delta * delta);
   }
