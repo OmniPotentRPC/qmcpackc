@@ -167,6 +167,14 @@ void testSeed() {
   CHECK(qmc::withSeedOffset("<simulation/>", 3) == "<simulation/>");
   CHECK(qmc::withSeedOffset("<random seed=\"-1\"/>", 3) ==
         "<random seed=\"-1\"/>");
+
+  // A seed out of range is no seed, and an offset that leaves the range is
+  // refused.
+  CHECK(!qmc::randomSeed("<random seed=\"9223372036854775808\"/>"));
+  const std::string largest = "<random seed=\"9223372036854775807\"/>";
+  CHECK(qmc::withSeedOffset(largest, 0) == largest);
+  CHECK_THROWS(std::invalid_argument, qmc::withSeedOffset(largest, 1),
+               "overflows");
 }
 
 void testSection() {

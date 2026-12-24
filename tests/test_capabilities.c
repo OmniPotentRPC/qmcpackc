@@ -7,6 +7,18 @@ static int text_is(capn_text t, const char *want) {
 
 static const capn_text k_none = {0, "", NULL};
 
+/* One byte value the message does not write behind its end. */
+enum { k_guard = 0xA5, k_margin = 8 };
+
+static int untouched(const uint8_t *bytes, size_t count) {
+  for (size_t i = 0; i < count; ++i) {
+    if (bytes[i] != k_guard) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 int main(void) {
   size_t size = 0;
   CHECK(qmcpackc_capabilities_result(NULL, 0, &size) == -1);
@@ -18,6 +30,19 @@ int main(void) {
   CHECK(written == size);
   CHECK(qmcpackc_capabilities_result(buf, size, &written) == 0);
   CHECK(written == size);
+
+  /* A short buffer stays as it is, and a long one keeps its tail. */
+  uint8_t *wide = malloc(size + k_margin);
+  memset(wide, k_guard, size + k_margin);
+  written = 0;
+  CHECK(qmcpackc_capabilities_result(wide, size - 8, &written) == -1);
+  CHECK(written == size);
+  CHECK(untouched(wide, size + k_margin));
+  CHECK(qmcpackc_capabilities_result(wide, size + k_margin, &written) == 0);
+  CHECK(written == size);
+  CHECK(memcmp(wide, buf, size) == 0);
+  CHECK(untouched(wide + size, k_margin));
+  free(wide);
 
   CHECK(strncmp(qmcpackc_version(), "qmcpackc/", 9) == 0);
   CHECK(qmcpackc_abi_version() == QMCPACKC_ABI_VERSION);
