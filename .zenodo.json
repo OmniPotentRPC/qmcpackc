@@ -2,8 +2,8 @@
   "title": "qmcpackc",
   "description": "qmcpackc is the QMCPACK C ABI energy oracle for OmniPotentRPC (libqmcpackc.so). A caller requests the energy of a geometry from variational or diffusion Monte Carlo and receives the energy, one standard error, and the effective sample count. PotentialResult forces are empty and forcesValid is false.",
   "upload_type": "software",
-  "version": "0.2.3",
-  "publication_date": "2026-12-17",
+  "version": "0.2.4",
+  "publication_date": "2026-12-24",
   "license": "MIT",
   "creators": [
     {

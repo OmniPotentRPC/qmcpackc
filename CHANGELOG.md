@@ -6,6 +6,37 @@ with [towncrier](https://towncrier.readthedocs.io/) from the fragments in
 
 <!-- towncrier release notes start -->
 
+## [0.2.4](https://github.com/OmniPotentRPC/qmcpackc/tree/v0.2.4) - 2026-12-24
+
+### Added
+
+- `CITATION.cff`, `codemeta.json` and `.zenodo.json` carry the citation
+  metadata, and `SECURITY.md` says where to report a vulnerability and what a
+  configuration can do.
+
+### Changed
+
+- The build needs Meson 1.4 or newer.
+
+### Fixed
+
+- `local_energy_variance` is the variance within the blocks plus the scatter of
+  their means. The difference of the mean square and the squared mean lost its
+  digits for total energies far from zero and could be negative.
+- A random seed that does not fit a signed 64-bit integer counts as no seed, and
+  a section whose seed plus index leaves that range is refused.
+- `qmcpackc_capabilities_result()` no longer fails when its message needs more than
+  2048 bytes.
+- `QmcpackCResult.message` is zero behind its text instead of unset.
+- `qmcpackc_embed_start()` is refused after a stop that finalized MPI, reports a
+  failed `MPI_Init_thread`, and releases the communicator when a later step
+  fails. `qmcpackc_embed_stop()` releases a communicator only when the shim made
+  it.
+- `qmcpackc_embed_open()` and `qmcpackc_embed_run_section()` refuse a null path and
+  a null section. A buffer that is too short for the path of the series is an
+  error, and the path is no longer cut.
+- `libqmcpackc_embed` exports its six functions in a build with hidden symbols.
+
 ## [0.2.3] - 2026-12-17
 
 ### Build System
@@ -18,6 +49,7 @@ with [towncrier](https://towncrier.readthedocs.io/) from the fragments in
 
 - Migrated documentation to Org-mode Sphinx and added `robots.txt` and `llms.txt` SEO assets.
 - SHA-pinned GitHub Actions workflows and added workflow pin checks.
+
 ## [0.2.1] - 2026-12-06
 
 ### Documentation
@@ -58,3 +90,9 @@ with [towncrier](https://towncrier.readthedocs.io/) from the fragments in
 - Seeded repeatability support (`<random seed="..."/>`) with per-section seed
   offsets on fresh runs and warning reporting via `qmcpackc_session_warning()`.
 - Helium VMC session example (`examples/session_energy.c`, `examples/he/`).
+
+### Fixed
+
+- The vendored c-capnproto generator reads a `Bool` with a default of true
+  correctly at every bit position, so a reader built from it sees
+  `PotentialResult.forcesValid = false`.
