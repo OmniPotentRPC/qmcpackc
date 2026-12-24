@@ -161,13 +161,11 @@ std::size_t equilibrationLength(const std::vector<double> &energy) {
   }
   std::size_t best = 0;
   double best_value = 0.0;
-  const std::size_t max_d =
-      (n >= kMinBlocks) ? std::min(n / 2, n - kMinBlocks) : (n / 2);
-  for (std::size_t d = 0; d <= max_d; ++d) {
+  for (std::size_t d = 0; d <= n / 2; ++d) {
     const double kept = static_cast<double>(n - d);
-    double scatter = sum_sq[d] - sum[d] * sum[d] / kept;
-    if (scatter < 0.0)
-      scatter = 0.0;
+    // Rounding may leave the scatter of equal values below zero.
+    const double scatter =
+        std::max(0.0, sum_sq[d] - sum[d] * sum[d] / kept);
     const double value = scatter / (kept * kept);
     if (d == 0 || value < best_value) {
       best = d;

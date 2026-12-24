@@ -233,6 +233,17 @@ void testEquilibration() {
   CHECK(qmc::equilibrationLength(none) == 0);
   CHECK(qmc::equilibrationLength(one) == 0);
 
+  // The rule may take more blocks than a short section can spare. Its
+  // transient still stays out of the pool of the geometry, and the estimate
+  // asks for more blocks.
+  const std::vector<double> brief(transient.begin(), transient.begin() + 20);
+  const std::size_t lead = qmc::equilibrationLength(brief);
+  CHECK(lead > brief.size() - qmc::kMinBlocks);
+  CHECK(lead <= brief.size() / 2);
+  CHECK_THROWS(std::runtime_error,
+               qmc::estimateEnergy(uniformWeights(brief), 0),
+               "leave fewer than");
+
   // An explicit count wins over the rule; zero asks for the rule.
   const auto series = uniformWeights(transient);
   CHECK(qmc::estimateEnergy(series, 0).equilibration == cut);
