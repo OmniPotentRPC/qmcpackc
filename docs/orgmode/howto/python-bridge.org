@@ -41,6 +41,7 @@ with saddle-point DMC standard error 0.82 mHa (0.52 kcal/mol) and LOO
 normalized residual RMS \(z = 1.30\).
 
 #+CAPTION: Collinear H + H2 minimum-energy barrier profile comparing heteroscedastic GP regression on all-electron aug-cc-pVTZ QMCPACK DMC energies collected via libqmcpackc.so against UCCSD(T) and UPBE0 references.
+#+attr_rst: :alt The barrier from diffusion Monte Carlo falls from 10.1 kcal/mol to about 0.5 at a stretch of 1.7 bohr. It stays close to UCCSD(T) and starts well above the 5.7 kcal/mol of UPBE0. The bars give the standard error of the 17 geometries, and four exceed the target of 1 mHa.
 [[file:../../figures/h3_dmc_gpridge.png]]
 
 See ~examples/h3/README.md~ for template details and orbital preparation.

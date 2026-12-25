@@ -18,3 +18,16 @@ capnproto = ">=1.0,<2"
 test = { cmd = "meson setup build -Dwith_tests=true && meson compile -C build && meson test -C build --print-errorlogs", description = "Configure, build, and test the default build (stub of the embedded arm, process arm)" }
 test-embed-fake = { cmd = "meson setup build-fake -Dwith_tests=true -Dwith_qmcpack=true -Dqmcpack_embed_fake=true && meson compile -C build-fake && meson test -C build-fake --print-errorlogs", description = "The embedded runner against the test double of the embed interface" }
 test-sanitize = { cmd = "meson setup build-sanitize -Dwith_tests=true -Dwith_qmcpack=true -Dqmcpack_embed_fake=true -Db_sanitize=address,undefined -Db_lundef=false && meson compile -C build-sanitize && ASAN_OPTIONS=detect_leaks=0 meson test -C build-sanitize --print-errorlogs", description = "Suite under ASan/UBSan" }
+
+[feature.docs.dependencies]
+emacs = ">=30"
+python = ">=3.12"
+
+[feature.docs.pypi-dependencies]
+meerkat-stats = { git = "https://github.com/TurtleTech-ehf/meerkat", tag = "v0.10.0", extras = ["site"] }
+
+[feature.docs.tasks]
+docbld = "sphinx-build -W --keep-going docs/source docs/build"
+
+[environments]
+docs = { features = ["docs"], no-default-feature = true }
