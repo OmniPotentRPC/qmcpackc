@@ -1,4 +1,4 @@
-#+TITLE: Call libqmcpackc.so from Python
+#+TITLE: Python bridge for libqmcpackc.so
 #+OPTIONS: toc:nil todo:nil num:nil author:nil title:t
 
 ~python/qmcpackc_bridge.py~ wraps the Cap'n Proto C ABI of ~libqmcpackc.so~
@@ -29,16 +29,19 @@ session = QmcpackCSession(
 Calling ~session.evaluate(positions_bohr, atomic_numbers, orbital_key=0)~
 encodes a Cap'n Proto ~ForceInput~ message, invokes
 ~qmcpackc_session_calculate_result()~, and returns a frozen ~QmcEstimate~
-containing the pooled ~energy~, Flyvbjerg–Petersen ~uncertainty~,
+containing the pooled ~energy~, Flyvbjerg-Petersen ~uncertainty~,
 ~effective_samples~, ~blocks~, ~sections~, and ~plateau~ flag.
 
-* Example: All-electron aug-cc-pVTZ H + H2 DMC surface
-Running 17 collinear H + H2 geometries through ~QmcpackCSession~ with
-~examples/h3/~ templates and fitting a heteroscedastic Gaussian-process
-surrogate yields a barrier height of 10.08 kcal/mol (compared with
-9.77 kcal/mol at UCCSD(T)/aug-cc-pVTZ and 5.66 kcal/mol at UPBE0/aug-cc-pVTZ),
-with saddle-point DMC standard error 0.82 mHa (0.52 kcal/mol) and LOO
-normalized residual RMS \(z = 1.30\).
+* Collinear hydrogen reaction barrier
+
+We evaluate 17 collinear H + H2 geometries through ~QmcpackCSession~ with
+~examples/h3/~ templates (all-electron aug-cc-pVTZ basis) and fit a
+heteroscedastic Gaussian-process surrogate. That diffusion Monte Carlo (DMC)
+surface gives a barrier height of 10.08 kcal/mol, compared with 9.77 kcal/mol
+at unrestricted coupled-cluster singles and doubles (UCCSD) with perturbative
+triples (~UCCSD(T)~/aug-cc-pVTZ), and 5.66 kcal/mol at ~UPBE0~/aug-cc-pVTZ. At the saddle point, the DMC standard error is 0.82 mHa
+(0.52 kcal/mol) and the leave-one-out (LOO) normalized residual
+root-mean-square (RMS) value is \(z = 1.30\).
 
 #+CAPTION: Collinear H + H2 minimum-energy barrier profile comparing heteroscedastic GP regression on all-electron aug-cc-pVTZ QMCPACK DMC energies collected via libqmcpackc.so against UCCSD(T) and UPBE0 references.
 [[file:../../figures/h3_dmc_gpridge.png]]
