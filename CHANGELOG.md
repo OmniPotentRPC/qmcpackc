@@ -6,6 +6,14 @@ with [towncrier](https://towncrier.readthedocs.io/) from the fragments in
 
 <!-- towncrier release notes start -->
 
+## [0.3.0](https://github.com/OmniPotentRPC/qmcpackc/tree/v0.3.0) - 2026-12-30
+
+### Changed
+
+- The library now pins `rgsafemath` 0.25 and routes weighted blocking and
+  marginal standard error rule equilibration estimators through its certified
+  kernels.
+
 ## [0.2.4](https://github.com/OmniPotentRPC/qmcpackc/tree/v0.2.4) - 2026-12-24
 
 ### Added
