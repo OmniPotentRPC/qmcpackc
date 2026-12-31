@@ -3,7 +3,10 @@
 
 #include "estimator.hpp"
 
+#include "rgsafemath.h"
+
 #include <algorithm>
+#include <array>
 #include <cerrno>
 #include <cmath>
 #include <cstdlib>
@@ -51,32 +54,6 @@ double parseReal(const std::string &token, std::size_t row, const char *name) {
               std::to_string(row) + " is not a finite number");
   }
   return value;
-}
-
-/// Standard error of the weighted mean of one level, with its own
-/// uncertainty.
-BlockingLevel levelOf(const std::vector<double> &x,
-                      const std::vector<double> &w) {
-  const std::size_t n = x.size();
-  double total = 0.0;
-  double sum = 0.0;
-  for (std::size_t i = 0; i < n; ++i) {
-    total += w[i];
-    sum += w[i] * x[i];
-  }
-  const double mean = sum / total;
-  double scatter = 0.0;
-  for (std::size_t i = 0; i < n; ++i) {
-    const double d = w[i] * (x[i] - mean);
-    scatter += d * d;
-  }
-  const double nd = static_cast<double>(n);
-  BlockingLevel level;
-  level.blocks = n;
-  level.standard_error =
-      std::sqrt(scatter / (total * total) * nd / (nd - 1.0));
-  level.error_of_error = level.standard_error / std::sqrt(2.0 * (nd - 1.0));
-  return level;
 }
 
 } // namespace
@@ -149,30 +126,16 @@ std::size_t equilibrationLength(const std::vector<double> &energy) {
   if (n < 2) {
     return 0;
   }
-  // Suffix sums give the scatter of energy[d..n) for every d in one pass.
-  std::vector<double> sum(n + 1, 0.0);
-  std::vector<double> sum_sq(n + 1, 0.0);
-  // Deviations from the last value keep the squares small.
-  const double origin = energy[n - 1];
-  for (std::size_t i = n; i-- > 0;) {
-    const double v = energy[i] - origin;
-    sum[i] = sum[i + 1] + v;
-    sum_sq[i] = sum_sq[i + 1] + v * v;
+  // White (1997) MSER-1 truncation point via cancellation-free reverse Welford
+  // scan in rgsafemath (avoids sum_sq - sum^2 / k cancellation on offset data).
+  rgsafemath_equilibration_t eq{};
+  const int32_t st =
+      rgsafemath_mser_equilibration(energy.data(), n, n / 2, &eq);
+  if (st != RGSAFEMATH_OK) {
+    throw std::runtime_error(
+        "qmcpackc: certified MSER equilibration estimator failed");
   }
-  std::size_t best = 0;
-  double best_value = 0.0;
-  for (std::size_t d = 0; d <= n / 2; ++d) {
-    const double kept = static_cast<double>(n - d);
-    // Rounding may leave the scatter of equal values below zero.
-    const double scatter =
-        std::max(0.0, sum_sq[d] - sum[d] * sum[d] / kept);
-    const double value = scatter / (kept * kept);
-    if (d == 0 || value < best_value) {
-      best = d;
-      best_value = value;
-    }
-  }
-  return best;
+  return eq.burn_in;
 }
 
 EnergyEstimate blockingEstimate(const ScalarSeries &series,
@@ -187,46 +150,52 @@ EnergyEstimate blockingEstimate(const ScalarSeries &series,
         std::to_string(discard) + " discarded leave fewer than " +
         std::to_string(kMinBlocks) + " for the estimate");
   }
-  using diff = std::vector<double>::difference_type;
-  std::vector<double> x(series.energy.begin() + static_cast<diff>(discard),
-                        series.energy.end());
-  std::vector<double> w(series.weight.begin() + static_cast<diff>(discard),
-                        series.weight.end());
+  const std::size_t n = total - discard;
+  const double *x = series.energy.data() + discard;
+  const double *w = series.weight.data() + discard;
 
   EnergyEstimate estimate;
   estimate.equilibration = discard;
-  estimate.blocks = x.size();
-  double weight = 0.0;
-  double sum = 0.0;
-  for (std::size_t i = 0; i < x.size(); ++i) {
-    weight += w[i];
-    sum += w[i] * x[i];
+  estimate.blocks = n;
+
+  // Certified weighted Flyvbjerg-Petersen blocking with exact power-of-two
+  // weight normalization, double-double shifted weighted means, and
+  // superaccumulator scatter reductions. At most 64 halving levels exist for
+  // any 64-bit block count.
+  std::array<rgsafemath_blocking_level_t, 64> raw_levels{};
+  std::size_t level_count = 0;
+  const int32_t st = rgsafemath_flyvbjerg_petersen_weighted_blocking(
+      x, w, n, raw_levels.data(), raw_levels.size(), &level_count);
+  if (st != RGSAFEMATH_OK || level_count == 0) {
+    throw std::runtime_error(
+        "qmcpackc: certified Flyvbjerg-Petersen blocking estimator failed");
   }
-  estimate.mean = sum / weight;
+
+  estimate.mean = raw_levels[0].mean;
+  estimate.levels.reserve(level_count);
+  for (std::size_t k = 0; k < level_count; ++k) {
+    BlockingLevel level;
+    level.blocks = raw_levels[k].n_blocks;
+    level.standard_error = raw_levels[k].se;
+    level.error_of_error = raw_levels[k].se_uncertainty;
+    estimate.levels.push_back(level);
+  }
+
   // The variance of the local energy is the part within the blocks plus the
-  // part between them. Both are sums of squares, so nothing cancels, unlike in
-  // sum_sq / weight - mean^2.
-  double var_num = 0.0;
-  for (std::size_t i = 0; i < x.size(); ++i) {
+  // part between them. Both are sums of squares, reduced with exact
+  // reproducible summation and dot product so nothing cancels and order is
+  // invariant.
+  std::vector<double> var_terms(n);
+  for (std::size_t i = 0; i < n; ++i) {
     const double within =
         std::max(0.0, std::fma(-x[i], x[i], series.energy_sq[discard + i]));
     const double delta = x[i] - estimate.mean;
-    var_num += w[i] * (within + delta * delta);
+    var_terms[i] = within + delta * delta;
   }
+  const double weight = rgsafemath_repro_sum(w, n);
+  const double var_num = rgsafemath_repro_dot(w, var_terms.data(), n);
   estimate.local_energy_variance = std::max(0.0, var_num / weight);
 
-  while (x.size() >= 2) {
-    estimate.levels.push_back(levelOf(x, w));
-    // Merge neighbours; an odd block at the end is dropped.
-    const std::size_t half = x.size() / 2;
-    for (std::size_t i = 0; i < half; ++i) {
-      const double pair = w[2 * i] + w[2 * i + 1];
-      x[i] = (w[2 * i] * x[2 * i] + w[2 * i + 1] * x[2 * i + 1]) / pair;
-      w[i] = pair;
-    }
-    x.resize(half);
-    w.resize(half);
-  }
   estimate.naive_standard_error = estimate.levels.front().standard_error;
   if (!(estimate.naive_standard_error > 0.0)) {
     throw std::runtime_error(
