@@ -41,6 +41,24 @@ endif
 math_dep = cc.find_library('m', required: false)
 threads_dep = dependency('threads')
 
+_rg_min = '>=0.24.0'
+rgsafemath_dep = dependency('rgsafemath', version: _rg_min, required: false)
+if not rgsafemath_dep.found()
+  rgsafemath_sp = subproject(
+    'rgsafemath',
+    default_options: [
+      'b_sanitize=none',
+      'build_tests=false',
+      'build_fortran=false',
+      'with_highway=disabled',
+      'with_par=false',
+      'werror=false',
+    ],
+    required: true,
+  )
+  rgsafemath_dep = rgsafemath_sp.get_variable('rgsafemath_dep')
+endif
+
 capnp = find_program('capnp')
 # b_sanitize=none: sanitizer lanes cover first-party code; the vendored
 # c-capnproto runtime has known UB (left-shift negative, null memcpy).
@@ -102,7 +120,7 @@ qmcpackc_core = static_library(
     runner_embedded_sources,
   ],
   include_directories: [inc, src_inc],
-  dependencies: [schema_capnp_dep, math_dep, threads_dep, embed_deps],
+  dependencies: [schema_capnp_dep, math_dep, threads_dep, embed_deps, rgsafemath_dep],
   c_args: common_args + ['-DRGPOT_QMCPACKC_BUILD'],
   cpp_args: common_args + ['-DRGPOT_QMCPACKC_BUILD'],
   gnu_symbol_visibility: 'hidden',
@@ -112,7 +130,7 @@ qmcpackc_core = static_library(
 qmcpackc_core_dep = declare_dependency(
   link_with: qmcpackc_core,
   include_directories: [inc, src_inc],
-  dependencies: [schema_capnp_dep, math_dep, threads_dep, embed_deps],
+  dependencies: [schema_capnp_dep, math_dep, threads_dep, embed_deps, rgsafemath_dep],
 )
 
 # Export the qmcpackc_ ABI only, not the statically linked capnp runtime.
@@ -133,7 +151,7 @@ endif
 libqmcpackc = library(
   'qmcpackc',
   link_whole: qmcpackc_core,
-  dependencies: [schema_capnp_dep, math_dep, threads_dep, embed_deps],
+  dependencies: [schema_capnp_dep, math_dep, threads_dep, embed_deps, rgsafemath_dep],
   link_language: 'cpp',
   gnu_symbol_visibility: 'hidden',
   link_args: libqmcpackc_link_args,

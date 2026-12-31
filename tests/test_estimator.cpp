@@ -402,6 +402,45 @@ void testPooling(const std::string &fixture) {
   CHECK(qmc::effectiveSamples(60, 2.0, 1.0) == 60);
 }
 
+// Large-offset transients do not cancel in MSER equilibration, and exact
+// power-of-two weight rescaling preserves every blocking level bit for bit.
+void testCertifiedOffsetAndScaleInvariance() {
+  std::vector<double> base;
+  std::vector<double> offset;
+  base.reserve(128);
+  offset.reserve(128);
+  constexpr double shift = 1.0e9;
+  for (int i = 0; i < 128; ++i) {
+    const double noise = 0.05 * std::sin(1.3 * i);
+    const double val = (i < 24 ? 4.0 * std::exp(-i / 4.0) : 0.0) + noise;
+    base.push_back(val);
+    offset.push_back(shift + val);
+  }
+  const std::size_t cut_base = qmc::equilibrationLength(base);
+  const std::size_t cut_offset = qmc::equilibrationLength(offset);
+  CHECK(cut_base >= 12 && cut_base <= 32);
+  CHECK(cut_offset == cut_base);
+
+  qmc::ScalarSeries s1 = uniformWeights(offset);
+  for (std::size_t i = 0; i < s1.weight.size(); ++i) {
+    s1.weight[i] = (i % 2 == 0) ? 1.5 : 3.5;
+  }
+  qmc::ScalarSeries s2 = s1;
+  for (double &w : s2.weight) {
+    w *= 1024.0;
+  }
+  const auto est1 = qmc::blockingEstimate(s1, cut_offset);
+  const auto est2 = qmc::blockingEstimate(s2, cut_offset);
+  CHECK(est1.mean == est2.mean);
+  CHECK(est1.standard_error == est2.standard_error);
+  CHECK(est1.levels.size() == est2.levels.size());
+  for (std::size_t k = 0; k < est1.levels.size(); ++k) {
+    CHECK(est1.levels[k].blocks == est2.levels[k].blocks);
+    CHECK(est1.levels[k].standard_error == est2.levels[k].standard_error);
+    CHECK(est1.levels[k].error_of_error == est2.levels[k].error_of_error);
+  }
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -419,5 +458,6 @@ int main(int argc, char **argv) {
   testFixture(argv[1]);
   testParser();
   testPooling(argv[1]);
+  testCertifiedOffsetAndScaleInvariance();
   return testing::finish("estimator");
 }
