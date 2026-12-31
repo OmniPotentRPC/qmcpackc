@@ -14,13 +14,13 @@ meson test -C build --print-errorlogs
 #+end_src
 
 The last line of the test run reports no failures.
-~session_process~ is the test this tutorial follows: it runs the calls below
-through ~libqmcpackc.so~ with ~tests/data/qmcpack_stub.py~ in place of
-~qmcpack~.
+~session_process~ is the test this tutorial follows: it runs the sequence of
+calls shown here through ~libqmcpackc.so~ with ~tests/data/qmcpack_stub.py~ in
+place of ~qmcpack~.
 
 * The two templates
 
-A system template holds everything of a QMCPACK input except the sampling
+A system template contains everything of a QMCPACK input except the sampling
 sections.
 The geometry enters through tokens:
 
@@ -43,7 +43,7 @@ The geometry enters through tokens:
 </simulation>
 #+end_src
 
-A section template holds one ~<qmc>~ element:
+A section template contains one ~<qmc>~ element:
 
 #+begin_src xml
 <qmc method="@RGPOT_METHOD@" move="pbyp">
@@ -81,7 +81,7 @@ and the blocking estimate of the other 30 found them uncorrelated.
 
 * A second call
 
-Sending the same ~ForceInput~ again does not start over.
+Sending the same ~ForceInput~ again continues the open session.
 The session runs one more section and pools its blocks with the first 30:
 
 | Field | Value |
@@ -91,7 +91,7 @@ The session runs one more section and pools its blocks with the first 30:
 | ~energySamples~ | 45 |
 
 The energy moved because the stand-in raises the energies of section ~k~ by
-~k~ times 1e-5 hartree, which is how the test tells the sections apart.
+~k~ times 1e-5 hartree, so the test distinguishes the sections.
 A real QMCPACK run samples the same distribution in every section.
 
 * A changed geometry
