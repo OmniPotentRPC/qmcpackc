@@ -9,6 +9,21 @@ on:
 env:
   MESON_VERSION: "1.9.1"
 
+# A new push to a pull request or a branch stops the run of its older commit.
+# Every run on develop, main, release/* or a tag has a group of its own, so
+# none of those is stopped or dropped.
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{ github.event.pull_request.number
+    || (github.event_name == 'push'
+    && startsWith(github.ref, 'refs/heads/')
+    && !startsWith(github.ref, 'refs/heads/release/')
+    && github.ref != 'refs/heads/develop'
+    && github.ref != 'refs/heads/main'
+    && github.ref)
+    || github.run_id }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -26,6 +41,7 @@ jobs:
     name: build-test (${{ matrix.name }})
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - name: Install build tools
         run: |
           sudo apt-get update
@@ -59,6 +75,7 @@ jobs:
       UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - name: Install build tools
         run: |
           sudo apt-get update
